@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Digital Art Museum | Live Art Institute Gallery</title>
+  <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="/api/style.css">
+  <!-- JavaScript -->
+  <script src="/api/museum.js" defer></script>
+</head>
+<body>
+  <!-- Museum Navigation Bar -->
+  <header class="museum-navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-back-link" title="Return to Homepage">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+          <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+        </svg>
+        <span>Back to My Digital World</span>
+      </a>
+      <span class="museum-live-badge">Live Public API Feed</span>
+    </div>
+  </header>
+
+  <!-- Museum Hero / Header -->
+  <section class="museum-hero">
+    <div class="hero-container">
+      <p class="hero-eyebrow">The Collection Archive</p>
+      <h1 class="museum-title">The Digital Art Museum</h1>
+      <p class="museum-concept">
+        The Digital Art Museum is an interactive curation platform connected directly to the Art Institute of Chicago's public repository. It transforms raw museum data into an accessible visual gallery, allowing visitors to explore historical artworks, study techniques, and discover cultural provenance in real time.
+      </p>
+    </div>
+  </section>
+
+  <!-- Interactive Controls: Search and Filter -->
+  <section class="controls-section">
+    <div class="controls-container">
+      <!-- Search Bar -->
+      <form id="search-form" class="search-form" role="search">
+        <div class="search-input-wrapper">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+          </svg>
+          <input 
+            type="search" 
+            id="search-input" 
+            class="search-input" 
+            placeholder="Search artworks by title or artist (e.g. Monet, Painting, Landscape)..."
+            aria-label="Search artworks"
+          >
+          <button type="button" id="clear-search-btn" class="clear-btn" aria-label="Clear search" hidden>&times;</button>
+        </div>
+        <button type="submit" class="btn-search">Search Gallery</button>
+      </form>
+
+      <!-- Category Filter Pills -->
+      <div class="filters-bar" role="group" aria-label="Filter by Medium">
+        <span class="filter-label">Curated Collections:</span>
+        <div class="filter-pills">
+          <button type="button" class="filter-pill active" data-query="">All Masterpieces</button>
+          <button type="button" class="filter-pill" data-query="landscape">Landscapes &amp; Nature</button>
+          <button type="button" class="filter-pill" data-query="flowers">Gardens &amp; Flowers</button>
+          <button type="button" class="filter-pill" data-query="architecture">Architecture &amp; Cities</button>
+          <button type="button" class="filter-pill" data-query="still life">Still Life</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Museum Gallery Area -->
+  <main class="gallery-section">
+    <div class="gallery-container">
+      <!-- Active Results Counter -->
+      <div id="results-meta" class="results-meta" aria-live="polite"></div>
+
+      <!-- State: Loading -->
+      <div id="loading-state" class="state-container" aria-live="polite">
+        <div class="museum-spinner" aria-hidden="true"></div>
+        <p class="state-title">Retrieving Collection Artifacts</p>
+        <p class="state-desc">Fetching high-resolution records from the Art Institute of Chicago...</p>
+      </div>
+
+      <!-- State: Error -->
+      <div id="error-state" class="state-container error-state" style="display: none;" aria-live="assertive">
+        <div class="state-icon">⚠️</div>
+        <p class="state-title">Unable to Load Artwork Data</p>
+        <p id="error-message" class="state-desc">The museum archive service could not be reached right now. Please check your connection and try again.</p>
+        <button type="button" id="retry-btn" class="btn-retry">Retry Connection</button>
+      </div>
+
+      <!-- State: Empty Results -->
+      <div id="empty-state" class="state-container empty-state" style="display: none;">
+        <div class="state-icon">🔍</div>
+        <p class="state-title">No Matching Artworks Found</p>
+        <p class="state-desc">We couldn't find any cataloged pieces matching your search. Try different terms or browse the general collection.</p>
+        <button type="button" id="reset-search-btn" class="btn-retry">Reset Filter</button>
+      </div>
+
+      <!-- Gallery Grid of Artwork Cards -->
+      <div id="artwork-grid" class="artwork-grid" aria-label="Artwork Gallery"></div>
+    </div>
+  </main>
+
+  <!-- Artwork Detail Modal -->
+  <div id="detail-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-window">
+      <button type="button" id="close-modal-btn" class="modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-body">
+        <div class="modal-media">
+          <img id="modal-image" src="" alt="Artwork enlarged view" loading="lazy">
+        </div>
+        <div class="modal-info">
+          <span class="modal-tag">Art Institute of Chicago</span>
+          <h2 id="modal-title" class="modal-title"></h2>
+          <p id="modal-artist" class="modal-artist"></p>
+          
+          <div class="modal-metadata-grid">
+            <div class="meta-item">
+              <span class="meta-label">Date of Origin</span>
+              <span id="modal-date" class="meta-val"></span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Medium & Materials</span>
+              <span id="modal-medium" class="meta-val"></span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Place of Origin</span>
+              <span id="modal-place" class="meta-val"></span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Artwork ID</span>
+              <span id="modal-id" class="meta-val"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="museum-footer">
+    <div class="footer-container">
+      <p>Data provided courtesy of the <strong>Art Institute of Chicago API</strong>.</p>
+      <p class="footer-sub">CS CRP Homework 9 · Heuser College · Python Flask Server</p>
+    </div>
+  </footer>
+</body>
+</html>

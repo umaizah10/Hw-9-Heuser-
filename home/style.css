@@ -1,0 +1,451 @@
+/* ==========================================================================
+   My Digital World - Rainbow Theme Edition
+   Tasteful, Modern & Vibrant Palette: Pastel Pink, Lavender, Peach, Warm Yellow & Mint
+   Designed for Heuser College CS CRP Homework 9
+   ========================================================================== */
+
+:root {
+  --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  /* Rainbow Palette Tokens */
+  --pastel-pink: #f472b6;
+  --pastel-rose: #fb7185;
+  --lavender: #c084fc;
+  --purple: #a855f7;
+  --peach: #fb923c;
+  --coral: #f87171;
+  --warm-yellow: #fbbf24;
+  --mint-green: #34d399;
+  
+  /* Text */
+  --text-main: #ffffff;
+  --text-muted: #e2e8f0;
+  --text-dim: #cbd5e1;
+  
+  /* Card Surfaces */
+  --card-bg: rgba(22, 17, 36, 0.72);
+  --card-bg-hover: rgba(30, 23, 50, 0.88);
+  
+  /* Glow Tokens */
+  --glow-pink: rgba(244, 114, 182, 0.35);
+  --glow-lavender: rgba(192, 132, 252, 0.35);
+  --glow-mint: rgba(52, 211, 153, 0.35);
+}
+
+/* Reset & Box Sizing */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: #0d0918;
+  background-image: 
+    radial-gradient(circle at 10% 12%, rgba(244, 114, 182, 0.20) 0%, transparent 40%),
+    radial-gradient(circle at 90% 15%, rgba(192, 132, 252, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(251, 146, 60, 0.16) 0%, transparent 40%),
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle Top Rainbow Accent Beam */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f472b6, #fb923c, #fbbf24, #34d399, #818cf8, #c084fc, #f472b6);
+  background-size: 200% 100%;
+  animation: rainbowShift 12s linear infinite;
+  z-index: 100;
+}
+
+@keyframes rainbowShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Luminous Ambient Backdrop Orbs */
+.glow-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(140px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+}
+
+.orb-1 {
+  width: 600px;
+  height: 600px;
+  top: -150px;
+  left: 5%;
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.45) 0%, rgba(251, 146, 60, 0.3) 50%, transparent 70%);
+}
+
+.orb-2 {
+  width: 650px;
+  height: 650px;
+  bottom: -60px;
+  right: -2%;
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.45) 0%, rgba(52, 211, 153, 0.3) 50%, transparent 70%);
+}
+
+/* Layout Wrapper */
+.site-wrapper {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 3.5rem 1.75rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Hero Header */
+.hero-header {
+  text-align: center;
+  margin-bottom: 3.75rem;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 1.2rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fef08a;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 20px rgba(251, 191, 36, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #34d399;
+  box-shadow: 0 0 14px #34d399;
+  animation: pulseDot 2s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.5; }
+}
+
+.main-title {
+  font-size: clamp(2.6rem, 5.8vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(135deg, #ffffff 10%, #fbcfe8 32%, #e9d5ff 55%, #fef08a 80%, #a7f3d0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 22px rgba(236, 72, 153, 0.25));
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  font-weight: 400;
+  max-width: 680px;
+  margin: 0 auto;
+  line-height: 1.65;
+}
+
+/* Cards Grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2rem;
+  margin-bottom: 4.5rem;
+}
+
+/* Portal Card Base */
+.portal-card {
+  position: relative;
+  background: var(--card-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 26px;
+  padding: 2.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.35s ease,
+              box-shadow 0.35s ease,
+              background-color 0.35s ease;
+  overflow: hidden;
+}
+
+/* Card 1: My Game (Soft Pastel Pink & Coral) */
+.card-game {
+  border: 1px solid rgba(244, 114, 182, 0.32);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(251, 113, 133, 0.25);
+}
+.card-game::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f472b6, #fb7185, #fb923c);
+}
+.card-game:hover {
+  transform: translateY(-10px);
+  background: var(--card-bg-hover);
+  border-color: rgba(244, 114, 182, 0.7);
+  box-shadow: 0 24px 50px -10px var(--glow-pink),
+              0 0 32px rgba(244, 114, 182, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Card 2: My Portfolio (Lavender & Purple) */
+.card-portfolio {
+  border: 1px solid rgba(192, 132, 252, 0.32);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(216, 180, 254, 0.25);
+}
+.card-portfolio::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #c084fc, #a855f7, #818cf8);
+}
+.card-portfolio:hover {
+  transform: translateY(-10px);
+  background: var(--card-bg-hover);
+  border-color: rgba(192, 132, 252, 0.7);
+  box-shadow: 0 24px 50px -10px var(--glow-lavender),
+              0 0 32px rgba(192, 132, 252, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Card 3: Digital Art Museum (Mint Green & Warm Sunny Gold) */
+.card-api {
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(167, 243, 208, 0.25);
+}
+.card-api::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #34d399, #10b981, #fbbf24);
+}
+.card-api:hover {
+  transform: translateY(-10px);
+  background: var(--card-bg-hover);
+  border-color: rgba(52, 211, 153, 0.7);
+  box-shadow: 0 24px 50px -10px var(--glow-mint),
+              0 0 32px rgba(52, 211, 153, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Card Header */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+}
+
+.card-icon {
+  font-size: 2.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  transition: transform 0.35s ease;
+}
+
+.portal-card:hover .card-icon {
+  transform: scale(1.1) rotate(-3deg);
+}
+
+/* Card Badges / Tags */
+.card-tag {
+  font-size: 0.775rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.38rem 0.95rem;
+  border-radius: 9999px;
+  backdrop-filter: blur(8px);
+}
+
+.card-game .card-tag {
+  background: rgba(244, 114, 182, 0.18);
+  color: #fbcfe8;
+  border: 1px solid rgba(244, 114, 182, 0.4);
+}
+
+.card-portfolio .card-tag {
+  background: rgba(192, 132, 252, 0.18);
+  color: #e9d5ff;
+  border: 1px solid rgba(192, 132, 252, 0.4);
+}
+
+.card-api .card-tag.live-tag {
+  background: rgba(52, 211, 153, 0.18);
+  color: #a7f3d0;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.25);
+}
+
+/* Card Body */
+.card-body {
+  margin-bottom: 2.25rem;
+}
+
+.card-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin-bottom: 0.8rem;
+}
+
+.card-desc {
+  font-size: 0.985rem;
+  color: var(--text-muted);
+  line-height: 1.62;
+}
+
+/* Card Action Buttons */
+.card-footer {
+  margin-top: auto;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  border-radius: 14px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  border: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.6s ease;
+}
+
+.btn:hover::after {
+  left: 100%;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-arrow {
+  transition: transform 0.25s ease;
+}
+
+.btn:hover .btn-arrow {
+  transform: translateX(6px);
+}
+
+/* Rainbow-Complementary Button Gradients */
+.btn-game {
+  background: linear-gradient(135deg, #fb7185 0%, #f43f5e 50%, #fb923c 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.45);
+}
+.btn-game:hover {
+  background: linear-gradient(135deg, #fda4af 0%, #fb7185 50%, #f97316 100%);
+  box-shadow: 0 10px 28px rgba(244, 63, 94, 0.65);
+}
+
+.btn-portfolio {
+  background: linear-gradient(135deg, #c084fc 0%, #a855f7 50%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.45);
+}
+.btn-portfolio:hover {
+  background: linear-gradient(135deg, #d8b4fe 0%, #c084fc 50%, #9333ea 100%);
+  box-shadow: 0 10px 28px rgba(168, 85, 247, 0.65);
+}
+
+.btn-api {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 50%, #f59e0b 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(52, 211, 153, 0.45);
+}
+.btn-api:hover {
+  background: linear-gradient(135deg, #6ee7b7 0%, #34d399 50%, #fbbf24 100%);
+  box-shadow: 0 10px 28px rgba(52, 211, 153, 0.65);
+}
+
+/* Site Footer */
+.site-footer {
+  text-align: center;
+  padding: 1.85rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 768px) {
+  .site-wrapper {
+    padding: 2.5rem 1.25rem 2rem;
+  }
+  
+  .hero-header {
+    margin-bottom: 2.75rem;
+  }
+  
+  .cards-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}

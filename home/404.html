@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 - Page Not Found | My Digital World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/home/style.css">
+  <style>
+    .error-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 5rem 1.5rem;
+      flex: 1;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .error-code {
+      font-size: clamp(5rem, 12vw, 8rem);
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #f472b6, #fb923c, #fbbf24, #34d399, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(236, 72, 153, 0.35));
+    }
+    .error-title {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.75rem;
+    }
+    .error-desc {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 2.25rem;
+      line-height: 1.6;
+    }
+    .btn-return {
+      max-width: 260px;
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-orb orb-1" aria-hidden="true"></div>
+  <div class="glow-orb orb-2" aria-hidden="true"></div>
+
+  <div class="site-wrapper">
+    <main class="error-hero">
+      <div class="error-code">404</div>
+      <h1 class="error-title">Page Not Found</h1>
+      <p class="error-desc">
+        The destination you are looking for does not exist or may have been moved.
+        Don't worry — all our interactive exhibits are safe on the homepage!
+      </p>
+      <a href="/" class="btn btn-portfolio btn-return">
+        <span>Return to Homepage</span>
+        <svg class="btn-arrow" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+          <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+      </a>
+    </main>
+
+    <footer class="site-footer">
+      <p>Heuser College · CS CRP Homework 9 · Powered by Python Flask</p>
+    </footer>
+  </div>
+</body>
+</html>

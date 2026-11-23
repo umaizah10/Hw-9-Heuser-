@@ -1,0 +1,569 @@
+/* ============================================
+   1. CSS Custom Properties (Design Tokens)
+   Dark Pink & Purple Aesthetic
+   ============================================ */
+:root {
+  /* Page & Container */
+  --bg-page: #0B0710;
+  --bg-container: #181020;
+  --bg-surface: #241630;
+  --shadow-container: rgba(0, 0, 0, 0.75);
+  --glow-accent: rgba(255, 79, 163, 0.18);
+  --glow-purple: rgba(168, 85, 247, 0.16);
+
+  /* Typography */
+  --text-primary: #F5EDF9;
+  --text-secondary: #B9A8C9;
+  --text-muted: #7E6C8E;
+
+  /* Theme Accents */
+  --accent-pink: #FF4FA3;
+  --accent-pink-hover: #FF69B4;
+  --accent-purple: #A855F7;
+  --accent-purple-hover: #B76EF9;
+  --border-subtle: #382447;
+  --border-highlight: #A855F7;
+
+  /* Pet Appearance */
+  --pet-body: #A855F7;
+  --pet-body-okay: #9333EA;
+  --pet-body-warning: #7E6C8E;
+  --pet-body-critical: #5A4866;
+  --pet-body-dead: #2E2238;
+  --pet-cheek: #FF4FA3;
+  --pet-eye-white: #F5EDF9;
+  --pet-eye-pupil: #0B0710;
+  --pet-sleeping-eye: #0B0710;
+
+  /* Stat Bars */
+  --bar-green: #FF4FA3;
+  --bar-yellow: #A855F7;
+  --bar-orange: #7C3AED;
+  --bar-red: #C026D3;
+  --bar-bg: #241630;
+
+  /* Action Buttons */
+  --btn-feed: #FF4FA3;
+  --btn-feed-hover: #FF69B4;
+  --btn-play: #A855F7;
+  --btn-play-hover: #B76EF9;
+  --btn-sleep: #7E22CE;
+  --btn-sleep-hover: #9333EA;
+  --btn-text: #F5EDF9;
+  --btn-text-dark: #0B0710;
+  --btn-disabled-bg: #241630;
+  --btn-disabled-text: #6A557A;
+
+  /* Control Buttons */
+  --btn-start: #FF4FA3;
+  --btn-start-hover: #FF69B4;
+  --btn-restart: #A855F7;
+  --btn-restart-hover: #B76EF9;
+
+  /* Game Over Overlay */
+  --overlay-bg: rgba(11, 7, 16, 0.94);
+  --overlay-text: #F5EDF9;
+  --overlay-accent: #FF4FA3;
+
+  /* Spacing & Radii */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 50%;
+}
+
+/* ============================================
+   2. Reset and Base Styles
+   ============================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-page);
+  background-image: radial-gradient(circle at 50% 10%, #1A0D26 0%, var(--bg-page) 65%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: var(--space-md);
+}
+
+/* ============================================
+   3. Game Container
+   ============================================ */
+#game-container {
+  position: relative;
+  background-color: var(--bg-container);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 25px var(--glow-purple), 0 14px 45px var(--shadow-container);
+  width: 90%;
+  max-width: 420px;
+  padding: var(--space-xl);
+  text-align: center;
+  overflow: hidden;
+}
+
+/* ============================================
+   4. Header & Headings Hierarchy
+   ============================================ */
+#header-area {
+  position: relative;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-xs);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#game-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+  text-shadow: 0 0 10px rgba(255, 79, 163, 0.25);
+}
+
+.btn-sound {
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-sound:hover:not(:disabled) {
+  background-color: #2F1C3F;
+  color: var(--text-primary);
+  border-color: var(--accent-pink);
+  box-shadow: 0 0 10px var(--glow-accent);
+  transform: translateY(-1px);
+}
+
+/* ============================================
+   5. Pet Area and SVG Character
+   ============================================ */
+#pet-area {
+  position: relative;
+  margin-bottom: var(--space-md);
+}
+
+#particle-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 5;
+}
+
+.particle {
+  position: absolute;
+  pointer-events: none;
+  font-weight: 700;
+  user-select: none;
+  animation: float-particle 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes float-particle {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, -55px)) scale(1.3);
+  }
+}
+
+#pet-name-badge {
+  display: inline-block;
+  background-color: rgba(255, 79, 163, 0.12);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 14px;
+  border-radius: 12px;
+  margin-top: var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+
+#pet-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-pink);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+#pet-svg {
+  display: block;
+  margin: var(--space-sm) auto var(--space-md) auto;
+  width: 170px;
+  height: 170px;
+  filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.25));
+}
+
+/* SVG Transitions */
+.pet-body-part {
+  transition: fill 0.5s ease;
+}
+
+.pet-cheek {
+  transition: opacity 0.5s ease;
+}
+
+/* Mood expression classes applied to #pet-svg */
+#pet-svg.mood-thriving .pet-body-part { fill: var(--pet-body); }
+#pet-svg.mood-okay .pet-body-part     { fill: var(--pet-body-okay); }
+#pet-svg.mood-warning .pet-body-part  { fill: var(--pet-body-warning); }
+#pet-svg.mood-critical .pet-body-part { fill: var(--pet-body-critical); }
+#pet-svg.mood-dead .pet-body-part     { fill: var(--pet-body-dead); }
+
+#pet-svg.mood-thriving .pet-cheek { opacity: 1.0; }
+#pet-svg.mood-okay .pet-cheek     { opacity: 0.6; }
+#pet-svg.mood-warning .pet-cheek  { opacity: 0.3; }
+#pet-svg.mood-critical .pet-cheek { opacity: 0; }
+#pet-svg.mood-dead .pet-cheek     { opacity: 0; }
+
+#pet-svg.mood-thriving #pet-left-pupil,
+#pet-svg.mood-thriving #pet-right-pupil { r: 8; }
+#pet-svg.mood-okay #pet-left-pupil,
+#pet-svg.mood-okay #pet-right-pupil     { r: 7; }
+#pet-svg.mood-warning #pet-left-pupil,
+#pet-svg.mood-warning #pet-right-pupil  { r: 5; }
+#pet-svg.mood-critical #pet-left-pupil,
+#pet-svg.mood-critical #pet-right-pupil { r: 4; }
+
+/* ============================================
+   6. Mood and Status Text
+   ============================================ */
+#mood-text {
+  margin: var(--space-xs) 0;
+  font-size: 16px;
+  color: var(--text-primary);
+  min-height: 24px;
+}
+
+#status-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  min-height: 20px;
+  font-weight: 500;
+}
+
+/* ============================================
+   7. Stats Area and Bars
+   ============================================ */
+#stats-area {
+  margin: var(--space-lg) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: 13px;
+}
+
+.stat-label {
+  width: 95px;
+  flex-shrink: 0;
+  text-align: left;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+.stat-bar-bg {
+  flex: 1;
+  min-width: 80px;
+  height: 12px;
+  background-color: var(--bar-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  width: 50%;
+  background-color: var(--bar-green);
+  border-radius: var(--radius-sm);
+  transition: width 0.4s ease, background-color 0.4s ease;
+  box-shadow: 0 0 8px rgba(255, 79, 163, 0.3);
+}
+
+.stat-value {
+  width: 75px;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', 'Liberation Mono', Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ============================================
+   8. Action Buttons
+   ============================================ */
+#actions-area {
+  margin-bottom: var(--space-lg);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+button {
+  font-family: inherit;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--btn-text);
+  transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+
+button:disabled {
+  background-color: var(--btn-disabled-bg) !important;
+  color: var(--btn-disabled-text) !important;
+  border: 1px solid var(--border-subtle) !important;
+  cursor: not-allowed;
+  opacity: 1;
+  transform: none;
+  box-shadow: none !important;
+}
+
+#btn-feed {
+  background-color: var(--btn-feed);
+  color: var(--btn-text-dark);
+  font-weight: 700;
+  flex: 1;
+}
+#btn-feed:hover:not(:disabled) {
+  background-color: var(--btn-feed-hover);
+  box-shadow: 0 0 14px var(--glow-accent);
+}
+
+#btn-play {
+  background-color: var(--btn-play);
+  color: var(--btn-text);
+  flex: 1;
+}
+#btn-play:hover:not(:disabled) {
+  background-color: var(--btn-play-hover);
+  box-shadow: 0 0 14px var(--glow-purple);
+}
+
+#btn-sleep {
+  background-color: var(--btn-sleep);
+  color: var(--btn-text);
+  flex: 1;
+}
+#btn-sleep:hover:not(:disabled) {
+  background-color: var(--btn-sleep-hover);
+  box-shadow: 0 0 14px rgba(126, 34, 206, 0.4);
+}
+
+/* ============================================
+   9. Info Area (Start, Restart, Hidden Timer)
+   ============================================ */
+#info-area {
+  position: relative;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-subtle);
+  background-color: transparent;
+}
+
+/* Timer hidden visually to prevent annoying display, while keeping internal logic */
+#timer {
+  display: none !important;
+}
+
+#btn-start {
+  background-color: var(--btn-start);
+  color: var(--btn-text-dark);
+  font-weight: 700;
+  padding: 12px 32px;
+}
+#btn-start:hover:not(:disabled) {
+  background-color: var(--btn-start-hover);
+  box-shadow: 0 0 18px var(--glow-accent);
+}
+
+#btn-restart {
+  background-color: var(--btn-restart);
+  color: var(--btn-text);
+  padding: 12px 32px;
+}
+#btn-restart:hover:not(:disabled) {
+  background-color: var(--btn-restart-hover);
+  box-shadow: 0 0 18px var(--glow-purple);
+}
+
+/* ============================================
+   10. Game Over Overlay
+   ============================================ */
+#game-over-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--overlay-bg);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  z-index: 10;
+  padding: var(--space-md);
+  padding-bottom: 70px;
+  animation: overlay-fade-in 0.5s ease forwards;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8);
+}
+
+#game-over-icon {
+  font-size: 48px;
+  margin-bottom: var(--space-sm);
+  line-height: 1;
+}
+
+#game-over-message {
+  margin: 0;
+  color: var(--overlay-text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  padding: 0 var(--space-md);
+}
+
+/* ============================================
+   11. Animations
+   ============================================ */
+#pet-svg.mood-thriving,
+#pet-svg.mood-okay {
+  animation: pet-bounce 2.5s ease-in-out infinite;
+}
+
+#pet-svg.mood-critical {
+  animation: pet-tremble 0.3s ease-in-out infinite;
+}
+
+@keyframes pet-bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+@keyframes pet-tremble {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-2px); }
+  75%      { transform: translateX(2px); }
+}
+
+@keyframes overlay-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ============================================
+   12. Utility Classes
+   ============================================ */
+.hidden {
+  display: none !important;
+}
+
+/* ============================================
+   13. Responsive Breakpoints
+   ============================================ */
+@media (max-width: 479px) {
+  body {
+    padding: var(--space-sm);
+  }
+
+  #game-container {
+    width: 100%;
+    max-width: 100%;
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    box-shadow: 0 0 16px var(--glow-purple), 0 8px 25px var(--shadow-container);
+  }
+
+  #game-title {
+    font-size: 20px;
+  }
+
+  #pet-svg {
+    width: 140px;
+    height: 140px;
+  }
+
+  #mood-text {
+    font-size: 14px;
+  }
+
+  button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 359px) {
+  #pet-svg {
+    width: 120px;
+    height: 120px;
+  }
+
+  #actions-area {
+    flex-direction: column;
+  }
+
+  .stat-label {
+    width: 80px;
+    font-size: 11px;
+  }
+
+  .stat-value {
+    width: 65px;
+    font-size: 11px;
+  }
+}

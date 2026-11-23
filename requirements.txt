@@ -1,0 +1,9 @@
+# CS CRP Homework 9 - Server Dependencies
+# Web framework
+flask>=3.0.0
+
+# HTTP client for Art Institute of Chicago public API
+requests>=2.31.0
+
+# Production WSGI server for Render deployment
+gunicorn>=21.2.0

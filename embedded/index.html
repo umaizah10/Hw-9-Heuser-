@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Embedded Project | CS CRP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/embedded/style.css">
+</head>
+<body>
+  <div class="glow-orb orb-1" aria-hidden="true"></div>
+  <div class="glow-orb orb-2" aria-hidden="true"></div>
+
+  <nav class="embedded-navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-back-link">
+        &larr; Back to Home
+      </a>
+      <span class="nav-live-badge">
+        <span class="status-dot"></span>
+        ESP32 ADC System
+      </span>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <header class="hero-section">
+      <div class="eyebrow-pill">Homework 10</div>
+      <h1 class="page-title">Project 6 – 4-Channel Live Sensor Scope and Noise Filter</h1>
+      <div class="tech-badge-container">
+        <span class="tech-badge">Selected Technology: ESP32 ADC</span>
+        <span class="tech-badge-detail">Real-time Multi-Channel Telemetry</span>
+      </div>
+      <p class="project-summary">
+        An embedded instrumentation system utilizing the ESP32 internal Analog-to-Digital Converter (ADC).
+        The system continuously samples multiple hardware sensors, cleans signal ripple using a moving-average filter,
+        stabilizes directional joystick control with dead-band thresholds, tracks ambient lighting for low-light alerts,
+        and streams telemetry to the Serial Plotter.
+      </p>
+    </header>
+
+    <section class="simulation-section">
+      <div class="simulation-card">
+        <div class="simulation-header">
+          <div class="sim-info">
+            <span class="sim-indicator"></span>
+            <span class="sim-title">Wokwi ESP32 Simulation</span>
+          </div>
+          <div class="sim-actions">
+            <a href="https://wokwi.com/projects/482017366223152129" target="_blank" rel="noopener noreferrer" class="btn-wokwi">
+              Open Simulation on Wokwi &rarr;
+            </a>
+          </div>
+        </div>
+        <div class="iframe-container">
+          <iframe 
+            src="https://wokwi.com/projects/482017366223152129?embed=1" 
+            title="ESP32 Wokwi Simulation" 
+            allowfullscreen 
+            loading="lazy">
+          </iframe>
+        </div>
+        <div class="simulation-footer">
+          <span>Simulation hosted interactively via Wokwi embed player.</span>
+          <a href="https://wokwi.com/projects/482017366223152129" target="_blank" rel="noopener noreferrer">Launch external viewer</a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title-wrap">
+        <div class="section-eyebrow">Hardware Interfaces</div>
+        <h2 class="section-title">Five Analog Inputs</h2>
+        <p class="section-desc">The ESP32 reads five dedicated analog channels using its onboard 12-bit ADC.</p>
+      </div>
+
+      <div class="inputs-grid">
+        <article class="input-card card-joyx">
+          <div class="input-card-header">
+            <div class="input-icon-box">&#128377;</div>
+            <span class="channel-pill">Channel 1</span>
+          </div>
+          <h3 class="input-card-title">Joystick X</h3>
+          <div class="input-role">Horizontal Axis Sensor</div>
+          <p class="input-card-desc">
+            Monitors lateral deflection across the X-axis. Translates physical stick position into analog voltage levels for directional steering and velocity control.
+          </p>
+        </article>
+
+        <article class="input-card card-joyy">
+          <div class="input-card-header">
+            <div class="input-icon-box">&#128377;</div>
+            <span class="channel-pill">Channel 2</span>
+          </div>
+          <h3 class="input-card-title">Joystick Y</h3>
+          <div class="input-role">Vertical Axis Sensor</div>
+          <p class="input-card-desc">
+            Measures vertical stick deflection along the Y-axis. Paired with Joystick X to produce comprehensive 2D vector coordinate mapping.
+          </p>
+        </article>
+
+        <article class="input-card card-ldr">
+          <div class="input-card-header">
+            <div class="input-icon-box">&#9728;</div>
+            <span class="channel-pill">Channel 3</span>
+          </div>
+          <h3 class="input-card-title">Photoresistor (LDR)</h3>
+          <div class="input-role">Light-Dependent Resistor</div>
+          <p class="input-card-desc">
+            Measures ambient light conditions. Resistance decreases under bright light, producing variable voltage that monitors room illumination and triggers threshold alerts.
+          </p>
+        </article>
+
+        <article class="input-card card-ntc">
+          <div class="input-card-header">
+            <div class="input-icon-box">&#127777;</div>
+            <span class="channel-pill">Channel 4</span>
+          </div>
+          <h3 class="input-card-title">NTC Temperature Sensor</h3>
+          <div class="input-role">Thermistor Probe</div>
+          <p class="input-card-desc">
+            A Negative Temperature Coefficient thermal probe whose resistance drops as temperature climbs, providing live environment temperature data.
+          </p>
+        </article>
+
+        <article class="input-card card-pot">
+          <div class="input-card-header">
+            <div class="input-icon-box">&#127915;</div>
+            <span class="channel-pill">Channel 5</span>
+          </div>
+          <h3 class="input-card-title">Potentiometer</h3>
+          <div class="input-role">Rotary Dial Calibration</div>
+          <p class="input-card-desc">
+            Adjustable manual voltage divider supplying a clean 0 to 3.3V reference signal for setting thresholds, gain parameters, or manual test calibration.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title-wrap">
+        <div class="section-eyebrow">Firmware Architecture</div>
+        <h2 class="section-title">Main System Features</h2>
+        <p class="section-desc">Key signal processing algorithms and diagnostic feedback built into the firmware.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon">&#128200;</div>
+          <h3 class="feature-title">Rolling-Average Noise Filter</h3>
+          <p class="feature-desc">
+            Maintains a sliding data window across consecutive ADC conversions to filter high-frequency noise spikes and stabilize raw sensor readings.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">&#127919;</div>
+          <h3 class="feature-title">Joystick Dead Zone</h3>
+          <p class="feature-desc">
+            Suppresses small electrical fluctuations and mechanical spring variations around center rest, preventing unwanted drift and phantom commands.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">&#128202;</div>
+          <h3 class="feature-title">Live Serial Plotter Readings</h3>
+          <p class="feature-desc">
+            Formats and streams high-speed multi-channel data to UART Serial, enabling real-time oscilloscope-style graphing inside the Serial Plotter.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">&#128680;</div>
+          <h3 class="feature-title">Low-Light Alert</h3>
+          <p class="feature-desc">
+            Continuously monitors filtered photoresistor levels against an adjustable dark threshold to activate safety indicators when light drops below safety margins.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Heuser College &middot; CS CRP Homework 10 &middot; Built with Flask &amp; Wokwi ESP32</p>
+    </footer>
+  </div>
+</body>
+</html>

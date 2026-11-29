@@ -204,6 +204,21 @@ def api_static(filename):
     return send_from_directory(os.path.join(BASE_DIR, 'api'), filename)
 
 # =============================================================================
+# Route 5: Homework 10 Embedded Systems Project ('/embedded' and '/embedded/')
+# =============================================================================
+@app.route('/embedded')
+def embedded_redirect():
+    return redirect('/embedded/')
+
+@app.route('/embedded/')
+def embedded_page():
+    return send_from_directory(os.path.join(BASE_DIR, 'embedded'), 'index.html')
+
+@app.route('/embedded/<path:filename>')
+def embedded_static(filename):
+    return send_from_directory(os.path.join(BASE_DIR, 'embedded'), filename)
+
+# =============================================================================
 # Backend Image Proxy: Deliver Artwork Images with Proper Referer
 # =============================================================================
 @app.route('/api/image/<image_id>')

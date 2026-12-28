@@ -219,6 +219,21 @@ def embedded_static(filename):
     return send_from_directory(os.path.join(BASE_DIR, 'embedded'), filename)
 
 # =============================================================================
+# Route 6: Homework 11 DermaVision AI ('/dermavision' and '/dermavision/')
+# =============================================================================
+@app.route('/dermavision')
+def dermavision_redirect():
+    return redirect('/dermavision/')
+
+@app.route('/dermavision/')
+def dermavision_page():
+    return send_from_directory(os.path.join(BASE_DIR, 'dermavision'), 'index.html')
+
+@app.route('/dermavision/<path:filename>')
+def dermavision_static(filename):
+    return send_from_directory(os.path.join(BASE_DIR, 'dermavision'), filename)
+
+# =============================================================================
 # Backend Image Proxy: Deliver Artwork Images with Proper Referer
 # =============================================================================
 @app.route('/api/image/<image_id>')

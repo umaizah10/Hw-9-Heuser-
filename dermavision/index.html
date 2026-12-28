@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DermaVision AI | Homework 11 · CS CRP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/dermavision/style.css">
+  <!-- TensorFlow.js (runs 100% client-side in the browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
+  <script src="/dermavision/dermavision.js" defer></script>
+</head>
+<body>
+  <!-- Ambient Background -->
+  <div class="glow-orb orb-1" aria-hidden="true"></div>
+  <div class="glow-orb orb-2" aria-hidden="true"></div>
+  <div class="sparkle-layer" aria-hidden="true">
+    <span class="sparkle-star s1">✦</span>
+    <span class="sparkle-star s2">✨</span>
+    <span class="sparkle-star s3">✦</span>
+    <span class="sparkle-star s4">★</span>
+    <span class="sparkle-star s5">✨</span>
+  </div>
+
+  <!-- Top Navbar -->
+  <nav class="dv-navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-back-link">&larr; Back to Home</a>
+      <span class="nav-live-badge" id="navModelBadge">
+        <span class="status-dot loading" id="navStatusDot"></span>
+        <span id="navStatusText">Loading TF.js Model…</span>
+      </span>
+    </div>
+  </nav>
+
+  <main class="page-wrapper">
+    <!-- Hero Header -->
+    <header class="hero-section">
+      <div class="eyebrow-pill">Homework 11 · Computer Vision in the Real World</div>
+      <h1 class="page-title">DermaVision</h1>
+      <p class="project-summary">
+        A lightweight, browser-based skin lesion classifier powered by <strong>TensorFlow.js</strong>.
+        Upload a close-up image or capture one with your webcam — inference runs completely
+        on your device with <strong>zero server uploads</strong>.
+      </p>
+      <div class="hero-metrics">
+        <span class="metric-pill">📦 <strong id="metricSize">0.41 MB</strong> / 50 MB limit</span>
+        <span class="metric-pill">🧠 <strong>28×28 RGB</strong> Binary CNN</span>
+        <span class="metric-pill">🔒 <strong>100% Client-Side</strong></span>
+        <span class="metric-pill">⚡ Backend: <strong id="metricBackend">Detecting…</strong></span>
+      </div>
+    </header>
+
+    <!-- Prominent Medical Disclaimer Banner -->
+    <section class="disclaimer-banner" role="alert" aria-label="Medical disclaimer">
+      <div class="disclaimer-icon" aria-hidden="true">⚠️</div>
+      <div class="disclaimer-content">
+        <h2>Educational Student Project — Not a Medical Device</h2>
+        <p>
+          <strong>Important:</strong> DermaVision is a student Computer Science project created for learning only.
+          It is <strong>not</strong> a medical device and <strong>must not be used to diagnose, screen, or treat any medical condition</strong>.
+          Predictions can be wrong and work best on close-up images similar to its training data.
+          Always consult a qualified dermatologist or healthcare professional for any skin concern.
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Interactive Workspace -->
+    <section class="workspace-grid">
+      <!-- Left Column: Input Panel -->
+      <div class="glass-card input-card">
+        <div class="card-top-bar">
+          <h2 class="section-heading">1. Choose Image Source</h2>
+          <div class="mode-tabs" role="tablist" aria-label="Image input mode">
+            <button type="button" class="mode-tab active" id="tabUpload" role="tab" aria-selected="true" aria-controls="panelUpload">
+              📁 Upload
+            </button>
+            <button type="button" class="mode-tab" id="tabWebcam" role="tab" aria-selected="false" aria-controls="panelWebcam">
+              📷 Webcam
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload Mode -->
+        <div id="panelUpload" class="mode-panel" role="tabpanel" aria-labelledby="tabUpload">
+          <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Upload a skin lesion image">
+            <input type="file" id="fileInput" accept="image/*" hidden>
+            <div class="drop-placeholder" id="dropPlaceholder">
+              <div class="drop-icon">🖼️</div>
+              <p class="drop-title">Drag &amp; drop an image here</p>
+              <p class="drop-subtitle">or click to browse (JPG, PNG, WEBP)</p>
+              <span class="btn-outline">Select Image File</span>
+            </div>
+            <div class="preview-wrapper hidden" id="previewWrapper">
+              <img id="previewImage" alt="Selected skin lesion preview">
+            </div>
+          </div>
+        </div>
+
+        <!-- Webcam Mode -->
+        <div id="panelWebcam" class="mode-panel hidden" role="tabpanel" aria-labelledby="tabWebcam">
+          <div class="webcam-box">
+            <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+            <div class="webcam-placeholder" id="webcamPlaceholder">
+              <div class="drop-icon">📷</div>
+              <p class="drop-title">Live Camera Capture</p>
+              <p class="drop-subtitle">Your video stream stays strictly on your device.</p>
+            </div>
+          </div>
+          <div class="webcam-controls">
+            <button type="button" class="btn-primary" id="btnStartCam">Start Camera</button>
+            <button type="button" class="btn-secondary hidden" id="btnCapture">Capture &amp; Analyze</button>
+            <button type="button" class="btn-ghost hidden" id="btnStopCam">Stop</button>
+          </div>
+          <p class="webcam-error hidden" id="webcamError"></p>
+        </div>
+
+        <!-- Action Row -->
+        <div class="input-actions">
+          <button type="button" class="btn-primary" id="btnAnalyze" disabled>
+            <span>🔬 Analyze Image</span>
+          </button>
+          <button type="button" class="btn-ghost" id="btnClear" disabled>
+            Clear
+          </button>
+        </div>
+
+        <!-- 28x28 Model Vision Preview -->
+        <div class="tensor-preview-row">
+          <canvas id="modelInputCanvas" width="28" height="28" aria-label="28 by 28 pixel preview fed into the CNN"></canvas>
+          <div class="tensor-preview-meta">
+            <h3>What the CNN actually sees (28×28 RGB)</h3>
+            <p>
+              Every uploaded or captured photo is resized in-browser to <strong>28×28 pixels</strong>
+              and scaled to <code>[0, 1]</code> before prediction. No pixel ever leaves your browser.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Prediction Panel -->
+      <div class="glass-card result-card">
+        <div class="card-top-bar">
+          <h2 class="section-heading">2. Model Prediction</h2>
+          <span class="inference-time" id="inferenceTime">— ms</span>
+        </div>
+
+        <!-- Loading / Error Banner inside Result Card -->
+        <div class="status-box" id="modelStatusBox">
+          <div class="spinner" id="modelSpinner"></div>
+          <span id="modelStatusMsg">Initializing TensorFlow.js and loading model weights…</span>
+        </div>
+
+        <!-- Primary Result Hero -->
+        <div class="result-hero empty" id="resultHero">
+          <div class="result-badge" id="resultBadge">Awaiting Image</div>
+          <div class="result-label" id="resultLabel">Upload or capture an image</div>
+          <p class="result-subtitle" id="resultSubtitle">
+            Once analyzed, the model’s binary sigmoid probability and class breakdown will appear here.
+          </p>
+        </div>
+
+        <!-- Probability Breakdown -->
+        <div class="prob-section">
+          <div class="prob-item">
+            <div class="prob-header">
+              <span class="prob-name">
+                <span class="dot dot-benign"></span>
+                Class 0 · Benign Nevi
+              </span>
+              <strong class="prob-value" id="probBenignVal">—</strong>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill fill-benign" id="probBenignBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="prob-item">
+            <div class="prob-header">
+              <span class="prob-name">
+                <span class="dot dot-malignant"></span>
+                Class 1 · Melanoma
+              </span>
+              <strong class="prob-value" id="probMalignantVal">—</strong>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill fill-malignant" id="probMalignantBar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Decision Threshold Explorer -->
+        <div class="threshold-box">
+          <div class="threshold-header">
+            <label for="thresholdSlider">Decision Threshold (Class 1 cutoff)</label>
+            <strong id="thresholdVal">0.50</strong>
+          </div>
+          <input type="range" id="thresholdSlider" min="0.10" max="0.90" step="0.05" value="0.50">
+          <p class="threshold-note">
+            Lowering the threshold catches more potential high-risk patterns (higher recall)
+            but increases false alarms. This is for educational exploration only.
+          </p>
+        </div>
+
+        <!-- Privacy Confirmation -->
+        <div class="privacy-note">
+          🔒 <strong>Privacy verified:</strong> Inference runs locally via <code>@tensorflow/tfjs</code>.
+          Zero network requests are made with your image.
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Budget & Architecture Section -->
+    <section class="info-grid">
+      <article class="glass-card info-card">
+        <h2 class="section-heading">Model Size Budget (Under 50 MB Rule)</h2>
+        <p class="info-desc">
+          Homework 11 requires all downloaded model files to stay strictly below <strong>50 MB</strong>.
+          DermaVision’s compact CNN uses less than <strong>1%</strong> of the budget, so it loads fast on phones.
+        </p>
+        <div class="budget-meter">
+          <div class="budget-labels">
+            <span>DermaVision TF.js Model</span>
+            <span id="budgetText">~0.41 MB / 50.00 MB (0.8%)</span>
+          </div>
+          <div class="budget-track">
+            <div class="budget-fill" id="budgetFill" style="width: 0.82%;"></div>
+          </div>
+        </div>
+        <div class="file-breakdown">
+          <div class="file-row">
+            <code>model.json</code>
+            <span id="fileJsonSize">Network topology &amp; manifest</span>
+          </div>
+          <div class="file-row">
+            <code>group1-shard1of1.bin</code>
+            <span id="fileBinSize">Float32 trained weights</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="glass-card info-card">
+        <h2 class="section-heading">CNN Architecture</h2>
+        <p class="info-desc">
+          Converted directly from <code>dermavision_inference.h5</code> with exact float32 weights — no retraining or cloud dependency.
+        </p>
+        <div class="arch-flow">
+          <span class="arch-node">Input 28×28×3</span>
+          <span class="arch-arrow">&rarr;</span>
+          <span class="arch-node">Conv2D(32) + BN + Pool</span>
+          <span class="arch-arrow">&rarr;</span>
+          <span class="arch-node">Conv2D(64) + BN + Pool</span>
+          <span class="arch-arrow">&rarr;</span>
+          <span class="arch-node">Conv2D(128) + BN + GAP</span>
+          <span class="arch-arrow">&rarr;</span>
+          <span class="arch-node">Dense(64) + Dropout(0.4)</span>
+          <span class="arch-arrow">&rarr;</span>
+          <span class="arch-node accent">Dense(1, sigmoid)</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Stress Test & Honest Limitations -->
+    <section class="glass-card limits-card">
+      <h2 class="section-heading">Honest Limitations &amp; “Try to Break It” Tests</h2>
+      <div class="limits-grid">
+        <div class="limit-item">
+          <h3>📉 Low Input Resolution (28×28)</h3>
+          <p>
+            Resizing a sharp photo down to 28×28 pixels discards fine border texture, pigment networks,
+            and subtle color variations that dermatologists examine.
+          </p>
+        </div>
+        <div class="limit-item">
+          <h3>🎯 Domain Shift &amp; Lighting</h3>
+          <p>
+            The model works best on centered, close-up dermoscopic-style images similar to its training data.
+            Try testing dark lighting, blurry photos, or everyday objects to see how confident wrong predictions happen!
+          </p>
+        </div>
+        <div class="limit-item">
+          <h3>⚖️ Dataset Bias &amp; Safety</h3>
+          <p>
+            Public skin-lesion datasets can be imbalanced across lesion classes and skin tones.
+            Never rely on an AI probability for real health decisions.
+          </p>
+        </div>
+        <div class="limit-item">
+          <h3>🛠️ Built With Transparent Tools</h3>
+          <p>
+            Trained in Keras/TensorFlow, exported to TensorFlow.js LayersModel format, and integrated
+            client-side into the existing Homework 9 Flask web app.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Heuser College · AS Computer Science CRP · Homework 11 (DermaVision) · Educational Demo Only</p>
+    </footer>
+  </main>
+
+  <!-- Hidden full-resolution canvas for clean webcam snapshots -->
+  <canvas id="captureCanvas" hidden></canvas>
+</body>
+</html>

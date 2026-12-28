@@ -71,9 +71,10 @@ Input (28×28×3)
 > **Note:** These metrics are results on the DermaMNIST dataset test split and **do not represent real-world clinical accuracy**.
 
 ### 6. Unsupported Image Detection
-Because a binary classifier will always output a score between `0` and `1` even on unrelated objects (such as guitars, flowers, or cars), DermaVision runs a **two-layer pre-check** before calling the main CNN:
-1. **MobileNetV2 object filter** (`@tensorflow-models/mobilenet@2.1.1`, `version: 2, alpha: 0.5`) — rejects clearly non-skin objects when strongly detected.
-2. **Inclusive YCbCr colour check** — rejects mostly grayscale documents/screenshots and images with very few pixels in broad human skin/lesion colour ranges.
+Because a binary classifier will always output a score between `0` and `1` even on unrelated objects (such as faces, guitars, flowers, or cars), DermaVision runs a **three-layer pre-check** before calling the main CNN:
+1. **Face filter (`@tensorflow-models/blazeface@0.0.7` + native `FaceDetector`)** — rejects ordinary face/selfie photos from upload or webcam (~`0.45 MB`).
+2. **MobileNetV2 object filter** (`@tensorflow-models/mobilenet@2.1.1`, `version: 2, alpha: 0.5`) — rejects clearly non-skin objects when strongly detected.
+3. **Inclusive YCbCr colour check** — rejects mostly grayscale documents/screenshots and images with very few pixels in broad human skin/lesion colour ranges.
 
 These checks are **imperfect** (they can falsely accept warm-colored non-skin objects or reject unusual real photos) and are **not medical validation**.
 

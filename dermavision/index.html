@@ -12,6 +12,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
   <!-- MobileNetV2 (alpha 0.5, ~2.8 MB) for non-skin out-of-distribution image rejection -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" defer></script>
+  <!-- BlazeFace (~0.45 MB) for cross-browser human face/selfie rejection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js" defer></script>
   <script src="/dermavision/dermavision.js" defer></script>
 </head>
 <body>
@@ -366,11 +368,15 @@
         </p>
         <div class="file-breakdown">
           <div class="file-row">
-            <code>Layer 1 · MobileNetV2</code>
+            <code>Layer 1 · Face Filter</code>
+            <span>BlazeFace (~0.45 MB) &amp; FaceDetector reject faces/selfies</span>
+          </div>
+          <div class="file-row">
+            <code>Layer 2 · MobileNetV2</code>
             <span>Pretrained object filter for clearly non-skin items</span>
           </div>
           <div class="file-row">
-            <code>Layer 2 · Color Check</code>
+            <code>Layer 3 · Color Check</code>
             <span>Inclusive YCbCr skin/lesion &amp; grayscale check</span>
           </div>
         </div>

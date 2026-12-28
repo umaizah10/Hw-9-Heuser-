@@ -23,6 +23,9 @@ const CLASS_LABELS = {
 
 let model = null;
 let gatekeeperModel = null;
+let faceModel = null;
+let gatekeeperPromise = null;
+let faceGatekeeperPromise = null;
 let webcamStream = null;
 let lastProbability = null; // raw sigmoid P(class = 1)
 let currentObjectUrl = null;
@@ -70,6 +73,17 @@ const NON_SKIN_KEYWORDS = [
   'stadium', 'palace', 'mountain', 'alp', 'volcano', 'cliff', 'beach', 'seashore',
   'ocean', 'lake', 'river', 'waterfall', 'street', 'highway', 'fence', 'shoe',
   'sneaker', 'boot', 'hat', 'cap', 'helmet', 'shirt', 'suit', 'dress', 'tie', 'jean',
+  // Portraits, facial accessories, hair & common webcam-selfie classes
+  // (ImageNet-1k has no generic "face" class, so MobileNet often predicts these on webcam selfies)
+  'eyeglasses', 'spectacles', 'wig', 'hair spray', 'hair slide',
+  'lipstick', 'face powder', 'bow tie', 'neck brace', 'mask', 'ski mask',
+  'gas mask', 'oxygen mask', 'gasmask', 'bonnet', 'shower cap', 'sombrero',
+  'cowboy hat', 'beanie', 'jersey', 't-shirt', 'sweatshirt', 'cardigan', 'hoodie',
+  'stole', 'scarf', 'pajama', 'bikini', 'maillot', 'bra', 'kimono',
+  'groom', 'bride', 'academic gown', 'lab coat', 'trench coat', 'fur coat',
+  'scuba diver', 'snorkel', 'seat belt', 'curtain', 'window shade', 'shower curtain',
+  'studio couch', 'lampshade', 'bookshelf', 'wardrobe', 'headset', 'earphone',
+  'toothbrush', 'comb', 'brush', 'mirror', 'hand-held computer',
 ];
 
 // DOM references
@@ -173,12 +187,27 @@ async function loadModel() {
     setModelStatus('ready', `Model loaded in ${loadMs} ms on ${backendName}. Ready to analyze images locally.`);
     updateActionButtons();
 
-    // Load optional MobileNetV2 gatekeeper in the background for non-skin rejection
-    loadGatekeeper();
+    // Load optional MobileNetV2 + BlazeFace gatekeepers in the background for OOD rejection
+    gatekeeperPromise = loadGatekeeper();
+    faceGatekeeperPromise = loadFaceGatekeeper();
   } catch (err) {
     console.error('DermaVision model load failed:', err);
     el.metricBackend.textContent = 'Error';
     setModelStatus('error', `Could not load model: ${err.message || err}`);
+  }
+}
+
+async function loadFaceGatekeeper() {
+  if (typeof blazeface === 'undefined') {
+    console.warn('BlazeFace script not available; falling back to native FaceDetector if supported.');
+    return;
+  }
+  try {
+    faceModel = await blazeface.load();
+    console.log('DermaVision face gatekeeper ready (BlazeFace).');
+  } catch (err) {
+    console.warn('BlazeFace gatekeeper failed to load:', err);
+    faceModel = null;
   }
 }
 
@@ -204,15 +233,85 @@ function matchesNonSkinKeyword(className) {
   });
 }
 
+async function checkHumanFace(sourceEl) {
+  // 1. Cross-browser TensorFlow.js BlazeFace detector (~0.45 MB)
+  if (faceModel) {
+    try {
+      const predictions = await faceModel.estimateFaces(sourceEl, false);
+      if (predictions && predictions.length > 0) {
+        const bestProb = Math.max(
+          ...predictions.map((p) => (Array.isArray(p.probability) ? p.probability[0] : p.probability || 1))
+        );
+        if (bestProb >= 0.70) {
+          return `Detected a human face (${(bestProb * 100).toFixed(0)}% match). DermaVision requires a close-up photo of an individual skin lesion, not a face or portrait.`;
+        }
+      }
+    } catch (err) {
+      console.warn('BlazeFace check skipped:', err);
+    }
+  }
+
+  // 2. Fallback to native browser FaceDetector API when available (0 KB extra download).
+  if (typeof window !== 'undefined' && typeof window.FaceDetector !== 'undefined') {
+    try {
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      const faces = await detector.detect(sourceEl);
+      if (faces && faces.length > 0) {
+        return 'Detected a human face. DermaVision requires a close-up photo of an individual skin lesion, not a face or portrait.';
+      }
+    } catch (err) {
+      console.warn('Native FaceDetector check skipped:', err);
+    }
+  }
+  return null;
+}
+
+// Rare ImageNet classes that can resemble genuine close-up dermoscopic lesions.
+// Any OTHER confident ImageNet object (pen, cup, phone, blanket, hand, etc.) is rejected.
+const AMBIGUOUS_LESION_LABELS = [
+  'band aid',
+  'tick',
+  'chiton',
+  'nematode',
+  'flatworm',
+  'sea anemone',
+  'slug',
+];
+
+function isAmbiguousLesionLabel(className) {
+  const normalized = className.toLowerCase();
+  return AMBIGUOUS_LESION_LABELS.some((lbl) => normalized.includes(lbl));
+}
+
+async function waitForGatekeepers(timeoutMs = 4000) {
+  const pending = [];
+  if (gatekeeperPromise) pending.push(gatekeeperPromise);
+  if (faceGatekeeperPromise) pending.push(faceGatekeeperPromise);
+  if (pending.length === 0) return;
+
+  await Promise.race([
+    Promise.allSettled(pending),
+    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
 async function checkNonSkinObject(sourceEl) {
   if (!gatekeeperModel) return null;
   try {
-    const predictions = await gatekeeperModel.classify(sourceEl, 3);
+    const predictions = await gatekeeperModel.classify(sourceEl, 5);
     for (const pred of predictions) {
-      if (matchesNonSkinKeyword(pred.className) && pred.probability >= 0.20) {
-        const primaryLabel = pred.className.split(',')[0].trim();
-        const pct = (pred.probability * 100).toFixed(0);
-        return `Detected non-skin object ("${primaryLabel}", ${pct}% match). Please upload a close-up photo of a skin lesion.`;
+      const primaryLabel = pred.className.split(',')[0].trim();
+      const pct = (pred.probability * 100).toFixed(0);
+
+      // 1. Strict block for known non-skin / selfie / everyday object keywords at low confidence
+      if (matchesNonSkinKeyword(pred.className) && pred.probability >= 0.12) {
+        return `Detected non-skin object ("${primaryLabel}", ${pct}% match). Please show a close-up photo of a skin lesion only.`;
+      }
+
+      // 2. Strict allowlist-style rejection: if MobileNetV2 confidently recognizes ANY
+      //    unrelated everyday object (even if not in our keyword list), reject it.
+      if (!isAmbiguousLesionLabel(pred.className) && pred.probability >= 0.25) {
+        return `Unsupported object detected ("${primaryLabel}", ${pct}% match). DermaVision only accepts close-up skin-lesion photos.`;
       }
     }
   } catch (err) {
@@ -233,6 +332,8 @@ function checkSkinPixelDistribution(sourceEl) {
   const totalPixels = size * size;
   let colorPixels = 0;
   let skinLikePixels = 0;
+  let lumaSum = 0;
+  let lumaSqSum = 0;
 
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i];
@@ -251,6 +352,9 @@ function checkSkinPixelDistribution(sourceEl) {
     const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
     const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
 
+    lumaSum += y;
+    lumaSqSum += y * y;
+
     const inYCbCrSkin = cb >= 70 && cb <= 134 && cr >= 124 && cr <= 184 && y >= 18;
     const inWarmDarkLesion = r >= 25 && r > g * 1.05 && r > b * 1.08 && y < 110;
     if (inYCbCrSkin || inWarmDarkLesion) {
@@ -260,12 +364,17 @@ function checkSkinPixelDistribution(sourceEl) {
 
   const colorRatio = colorPixels / totalPixels;
   const skinRatio = skinLikePixels / totalPixels;
+  const lumaMean = lumaSum / totalPixels;
+  const lumaStd = Math.sqrt(Math.max(0, lumaSqSum / totalPixels - lumaMean * lumaMean));
 
   if (colorRatio < 0.08) {
     return 'Image appears mostly grayscale or monochrome (e.g., a document, diagram, or screenshot). Please upload a color close-up photo of a skin lesion.';
   }
-  if (skinRatio < 0.40) {
-    return `Only ${(skinRatio * 100).toFixed(0)}% of pixels fall within human skin/lesion color ranges. Please upload a clear, close-up photo of a skin lesion.`;
+  if (skinRatio < 0.55) {
+    return `Only ${(skinRatio * 100).toFixed(0)}% of pixels fall within human skin/lesion color ranges. Please show a clear, close-up photo of a skin lesion.`;
+  }
+  if (lumaStd < 6.0) {
+    return 'No clear skin lesion detected (image appears flat or uniform, like a plain wall or covered lens). Please show a centered close-up of a skin lesion.';
   }
   return null;
 }
@@ -360,9 +469,21 @@ async function analyzeSource(sourceEl) {
     drawToModelPreview(sourceEl);
     const t0 = performance.now();
 
-    // Dual-layer out-of-distribution (OOD) validation BEFORE calling the CNN:
-    // 1. MobileNetV2 object gatekeeper rejects clearly non-skin objects (guitars, flowers, cars, etc.)
-    // 2. Inclusive YCbCr skin/lesion pixel check rejects grayscale docs and non-skin scenes.
+    // Ensure BlazeFace & MobileNetV2 gatekeepers have finished loading (up to 4s)
+    // so quick webcam captures don't bypass the unsupported-image checks.
+    await waitForGatekeepers(4000);
+
+    // Multi-layer out-of-distribution (OOD) validation BEFORE calling the CNN:
+    // 1. Native browser FaceDetector API rejects ordinary face/selfie images (when supported).
+    // 2. MobileNetV2 object gatekeeper rejects clearly non-skin objects and selfie/portrait classes.
+    // 3. Inclusive YCbCr skin/lesion pixel check rejects grayscale docs and non-skin scenes.
+    const faceRejectReason = await checkHumanFace(sourceEl);
+    if (faceRejectReason) {
+      const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
+      renderUnsupported(faceRejectReason, elapsedMs);
+      return;
+    }
+
     const objectRejectReason = await checkNonSkinObject(sourceEl);
     if (objectRejectReason) {
       const elapsedMs = Math.max(1, Math.round(performance.now() - t0));

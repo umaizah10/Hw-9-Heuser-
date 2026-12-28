@@ -14,20 +14,33 @@ Live site: https://Umaizah10.pythonanywhere.com
 ## Homework 11: DermaVision (Computer Vision in the Real World)
 
 ### ⚠️ Responsible Use & Medical Disclaimer
-> **This is a student project created for educational purposes only, not a medical device, and must not be used to diagnose, screen, or treat skin cancer or any medical condition.** Model predictions can be wrong and work best on close-up images similar to the training dataset. Always consult a qualified dermatologist or healthcare professional for any skin concern.
+> **"This is a student project, not a medical device, and must not be used to diagnose anything."**
+>
+> Predictions can be incorrect. This model only recognizes two selected categories (Benign Nevi and Melanoma) and may not work reliably on images different from its training data. A prediction must never replace professional medical assessment by a qualified dermatologist or healthcare professional.
 
 ---
 
 ### 1. The Problem
-Skin cancer is one of the most common forms of cancer worldwide, and early awareness saves lives. **DermaVision** demonstrates how a compact Computer Vision model can run **entirely client-side inside a web browser** to classify close-up skin-lesion images into two educational categories (binary sigmoid output: **0 = Benign Nevi**, **1 = Melanoma**) while keeping user privacy 100% intact (images never leave the device).
+Skin cancer is a serious global health issue where early awareness matters. **DermaVision** explores how a compact Computer Vision model can run client-side in a web browser to classify close-up skin-lesion images between **Benign Nevi** and **Melanoma** for educational demonstration—without uploading user images to a backend server or cloud prediction API.
 
-### 2. Data Source & Preprocessing
-- **Input format**: `28 × 28 × 3` RGB images, pixel values normalized to `[0, 1]` (`pixel / 255.0`).
-- **Task scope**: Binary classification (`Dense(1, activation='sigmoid')`).
-- **Dataset note**: *DermaMNIST / HAM10000-style close-up skin lesion images* (`28 × 28` RGB). *(Be sure to verify and list the exact Kaggle/MedMNIST dataset link, license, and your validation accuracy/confusion matrix from your training notebook before final submission.)*
+### 2. Dataset Source, Citation & Class Mapping
+- **Dataset:** **DermaMNIST** (from **MedMNIST v2**), originally containing **7 skin-lesion categories** at `28 × 28 × 3` RGB resolution.
+- **Selected binary categories:**
+  - **DermaMNIST Label 5** (Melanocytic nevi) → **Model output `0`: Benign Nevi**
+  - **DermaMNIST Label 4** (Melanoma) → **Model output `1`: Melanoma**
+- **Official source & citations:**
+  - Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfister, H., & Ni, B. (2023). *MedMNIST v2—A large-scale lightweight benchmark for 2D and 3D biomedical image classification.* *Scientific Data*, 10(1), 41. https://doi.org/10.1038/s41597-022-01721-8 · https://medmnist.com/
+  - Original source dataset: Tschandl, P., Rosendahl, C., & Kittler, H. (2018). *The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions.* *Scientific Data*, 5, 180161. https://doi.org/10.1038/sdata.2018.161
 
-### 3. Model Architecture & Exported Size (Under 50 MB Rule)
-The original trained Keras 3 model (`dermavision_inference.h5`, **0.43 MB**, `102,465` parameters) was converted directly into TensorFlow.js LayersModel format with exact `float32` weights (no retraining required):
+### 3. Training Methodology
+- **Environment:** Google Colab with TensorFlow and Keras.
+- **Input format:** `28 × 28 × 3` RGB images normalized with `image / 255.0` (pixel values in `[0, 1]`).
+- **Data augmentation:** Applied during training to expose the CNN to varied orientations/framing.
+- **Training duration:** `25` epochs.
+- **Data split:** Divided into **training** (used to learn weights), **validation** (used to monitor training), and **testing** (held-out split used for final evaluation) sets.
+
+### 4. Model Architecture & Exported Size (Under 50 MB Rule)
+The trained Keras 3 model (`dermavision_inference.h5`, `102,465` parameters) was converted directly into TensorFlow.js LayersModel format with exact `float32` weights (no retraining or weight changes):
 
 ```
 Input (28×28×3)
@@ -42,25 +55,45 @@ Input (28×28×3)
 | --- | ---: | --- |
 | `dermavision/model/model.json` | `14.09 KB` (`14,430` bytes) | Keras 2.15-compatible TF.js topology & weight manifest |
 | `dermavision/model/group1-shard1of1.bin` | `400.25 KB` (`409,860` bytes) | Exact `float32` trained weights (`102,465 × 4` bytes) |
-| **Total Downloaded Model Size** | **`0.4046 MB` (`424,290` bytes)** | **0.81% of the 50 MB Homework 11 limit** |
+| **Total DermaVision Model Size** | **`0.4046 MB` (`424,290` bytes)** | **0.81% of the 50 MB Homework 11 limit** |
 
-### 4. How It Runs 100% Client-Side
-- Served as static files from `/dermavision/` inside the existing Homework 9 Flask app (`app.py`).
-- No TensorFlow installation is needed on PythonAnywhere (`requirements.txt` stays lightweight: `flask`, `requests`, `gunicorn`).
-- Loads `@tensorflow/tfjs@4.22.0` in the browser, supports **drag-and-drop image upload** and **live webcam capture**, shows the exact **28×28 pixel preview** fed to the CNN, and provides an interactive **decision threshold slider** (`0.10`–`0.90`).
-- Zero images or pixel tensors are sent to any server.
+*(The optional client-side MobileNetV2 `alpha: 0.5` filter loaded from CDN adds ~`2.8 MB`, so even combined total model weights remain ~`3.2 MB`, well under the 50 MB limit.)*
 
-### 5. Honest Limitations & "Try to Break It" Findings
-1. **Very low resolution (`28×28`)**: Fine texture, irregular pigment networks, and sharp borders are lost when resizing high-resolution photos down to 28×28 pixels.
-2. **Domain shift**: The model is trained on close-up dermoscopic-style images and performs unreliably on regular phone photos, harsh lighting, shadows, or out-of-distribution objects.
-3. **Class imbalance & dataset bias**: Public medical datasets often have imbalanced classes and limited skin-tone diversity, which can affect fairness and accuracy.
-4. **Overconfident wrong predictions**: Like most small CNNs, non-skin images can still produce high sigmoid scores because there is no dedicated "unknown / other" class.
+### 5. Model Evaluation Results (Dataset Test Split)
+| Metric | Score | Plain-Language Meaning |
+| --- | ---: | --- |
+| **Test Accuracy** | **`72.57%`** | About 73 out of every 100 unseen test images were classified correctly. |
+| **Test AUC** | **`0.9077`** | Strong overall ranking ability between the two classes across thresholds (`1.0` = perfect, `0.5` = random). |
+| **Melanoma Recall** | **`94%`** | Caught 94% of actual Melanoma images in the test split (few missed cases). |
+| **Melanoma Precision** | **`34%`** | Of images flagged as Melanoma, 34% were actually Melanoma in the test split (high false-positive rate). |
 
-### 6. AI Agents & Open-Source Tools Used
-- **TensorFlow / Keras** — Original model training (`dermavision_inference.h5`, Keras 3.15.1)
-- **TensorFlow.js (`@tensorflow/tfjs@4.22.0`)** — Client-side browser inference
-- **Python (`h5py`, `numpy`, `flask`)** — Model export script & web server routing
-- **AI coding assistant (Antigravity / Gemini)** — Assisted with inspecting the `.h5` architecture, converting weights to TF.js LayersModel format, building the `/dermavision/` UI & JS integration, updating `README.md`, and running local verification tests. All changes were reviewed and tested before submission.
+> **Note:** These metrics are results on the DermaMNIST dataset test split and **do not represent real-world clinical accuracy**.
+
+### 6. Unsupported Image Detection
+Because a binary classifier will always output a score between `0` and `1` even on unrelated objects (such as guitars, flowers, or cars), DermaVision runs a **two-layer pre-check** before calling the main CNN:
+1. **MobileNetV2 object filter** (`@tensorflow-models/mobilenet@2.1.1`, `version: 2, alpha: 0.5`) — rejects clearly non-skin objects when strongly detected.
+2. **Inclusive YCbCr colour check** — rejects mostly grayscale documents/screenshots and images with very few pixels in broad human skin/lesion colour ranges.
+
+These checks are **imperfect** (they can falsely accept warm-colored non-skin objects or reject unusual real photos) and are **not medical validation**.
+
+### 7. Privacy Statement
+Uploaded images are processed locally in your browser and are **not uploaded to a server or cloud prediction service**. External library scripts (`@tensorflow/tfjs` and `@tensorflow-models/mobilenet`) load via CDN.
+
+### 8. Honest Limitations
+1. **Very low input resolution (`28×28`)**: Fine border texture, pigment networks, and subtle colour patterns are lost when resizing high-resolution photos down to `28×28` pixels.
+2. **High false-positive rate (`34%` precision)**: Prioritizing recall (`94%`) means many benign lesions are flagged as Melanoma.
+3. **Only two categories**: The model only recognizes Benign Nevi and Melanoma—it does not cover the other 5 DermaMNIST classes or other skin conditions.
+4. **Domain shift & lighting**: Works best on centered, close-up dermatoscopic-style images similar to its training data; everyday smartphone photos, shadows, and varied skin tones may produce unreliable predictions.
+5. **Imperfect OOD filtering**: Non-skin images that share warm skin-like tones can still bypass the pre-checks.
+
+### 9. AI Tools & Development Process
+- **Google Colab** — Cloud environment used to train the CNN model.
+- **Python** — Used for model training, inspection, weight conversion, and Flask routing.
+- **TensorFlow & Keras** — Used to build, train, and save `dermavision_inference.h5` (`Keras 3.15.1`).
+- **TensorFlow.js (`@tensorflow/tfjs@4.22.0`)** — Runs the converted model and MobileNetV2 filter directly in the browser.
+- **Flask** — Serves the integrated Homework 9 website and `/dermavision/` static files.
+- **GitHub** — Version control, submission repository, and deployment source for PythonAnywhere.
+- **AI coding assistant (Antigravity / Gemini)** — Assisted with `.h5` to TF.js conversion, debugging the `BatchNormalization` axis issue, implementing the OOD pre-check, updating documentation, and running local/browser verification tests.
 
 ---
 

@@ -59,12 +59,12 @@
     <section class="disclaimer-banner" role="alert" aria-label="Medical disclaimer">
       <div class="disclaimer-icon" aria-hidden="true">⚠️</div>
       <div class="disclaimer-content">
-        <h2>Educational Student Project — Not a Medical Device</h2>
+        <h2>Responsible Use &amp; Medical Disclaimer</h2>
         <p>
-          <strong>Important:</strong> DermaVision is a student Computer Science project created for learning only.
-          It is <strong>not</strong> a medical device and <strong>must not be used to diagnose, screen, or treat any medical condition</strong>.
-          Predictions can be wrong and work best on close-up images similar to its training data.
-          Always consult a qualified dermatologist or healthcare professional for any skin concern.
+          <strong>"This is a student project, not a medical device, and must not be used to diagnose anything."</strong>
+          Predictions can be incorrect. This model only recognizes two selected categories (Benign Nevi and Melanoma)
+          and may not work reliably on images different from its training data. A prediction must never replace
+          professional medical assessment by a qualified dermatologist or healthcare professional.
         </p>
       </div>
     </section>
@@ -208,8 +208,8 @@
 
         <!-- Privacy Confirmation -->
         <div class="privacy-note">
-          🔒 <strong>Privacy verified:</strong> Inference runs locally via <code>@tensorflow/tfjs</code>.
-          Zero network requests are made with your image.
+          🔒 <strong>Privacy Note:</strong> Uploaded images are processed locally in your browser and are not uploaded
+          to a server or cloud prediction service. External library scripts (TensorFlow.js and MobileNetV2) load via CDN.
         </div>
       </div>
     </section>
@@ -260,6 +260,148 @@
           <span class="arch-node">Dense(64) + Dropout(0.4)</span>
           <span class="arch-arrow">&rarr;</span>
           <span class="arch-node accent">Dense(1, sigmoid)</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Dataset & Training Methodology -->
+    <section class="info-grid">
+      <article class="glass-card info-card">
+        <h2 class="section-heading">Dataset &amp; Class Mapping</h2>
+        <p class="info-desc">
+          Built using <strong>DermaMNIST</strong> (from <strong>MedMNIST v2</strong>), which originally contains
+          <strong>7 skin-lesion categories</strong> derived from the HAM10000 dermatoscopic dataset.
+          This project focuses on <strong>two selected categories</strong>:
+        </p>
+        <div class="file-breakdown">
+          <div class="file-row">
+            <code>Output 0 · Benign Nevi</code>
+            <span>DermaMNIST Label 5 (Melanocytic nevi)</span>
+          </div>
+          <div class="file-row">
+            <code>Output 1 · Melanoma</code>
+            <span>DermaMNIST Label 4 (Melanoma)</span>
+          </div>
+        </div>
+        <p class="info-desc">
+          <strong>Sources:</strong>
+          Yang et al. (2023), <em>MedMNIST v2</em>, <em>Scientific Data</em> 10(1), 41
+          (<a href="https://doi.org/10.1038/s41597-022-01721-8" target="_blank" rel="noopener noreferrer" style="color:#99f6e4;">DOI</a>,
+          <a href="https://medmnist.com/" target="_blank" rel="noopener noreferrer" style="color:#99f6e4;">medmnist.com</a>);
+          source images from Tschandl, Rosendahl &amp; Kittler (2018), <em>HAM10000</em>, <em>Scientific Data</em> 5, 180161
+          (<a href="https://doi.org/10.1038/sdata.2018.161" target="_blank" rel="noopener noreferrer" style="color:#99f6e4;">DOI</a>).
+        </p>
+      </article>
+
+      <article class="glass-card info-card">
+        <h2 class="section-heading">Training Methodology</h2>
+        <p class="info-desc">
+          Trained in <strong>Google Colab</strong> with <strong>TensorFlow</strong> and <strong>Keras</strong>
+          using the dataset’s separate <strong>training</strong>, <strong>validation</strong>, and <strong>testing</strong> splits
+          so performance is checked on unseen images.
+        </p>
+        <div class="file-breakdown">
+          <div class="file-row">
+            <code>Input &amp; Scaling</code>
+            <span>28×28×3 RGB · <code>image / 255.0</code></span>
+          </div>
+          <div class="file-row">
+            <code>Duration</code>
+            <span>25 epochs with data augmentation</span>
+          </div>
+          <div class="file-row">
+            <code>Data Split</code>
+            <span>Train (fit weights) · Val (monitor) · Test (final score)</span>
+          </div>
+          <div class="file-row">
+            <code>Architecture</code>
+            <span>3-block Conv2D + BN + GAP + Dense(64) + Sigmoid</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Model Evaluation Results -->
+    <section class="glass-card limits-card">
+      <h2 class="section-heading">Model Evaluation Results (Dataset Test Split)</h2>
+      <p class="info-desc">
+        Results below were measured on the <strong>DermaMNIST test split</strong> using the two selected classes.
+        They are benchmark scores on research images and <strong>do not represent real-world clinical accuracy</strong>.
+      </p>
+      <div class="limits-grid">
+        <div class="limit-item">
+          <h3>📊 Test Accuracy: 72.57%</h3>
+          <p>
+            Overall, the model classified about 73 out of every 100 unseen test images correctly between Benign Nevi and Melanoma.
+          </p>
+        </div>
+        <div class="limit-item">
+          <h3>📈 Test AUC: 0.9077</h3>
+          <p>
+            Measures how well the model separates the two classes across different thresholds (1.0 is perfect; 0.5 is random guessing).
+          </p>
+        </div>
+        <div class="limit-item">
+          <h3>🔎 Melanoma Recall: 94%</h3>
+          <p>
+            The model flagged 94% of actual Melanoma images in the test split—meaning very few melanoma test cases were missed.
+          </p>
+        </div>
+        <div class="limit-item">
+          <h3>⚖️ Melanoma Precision: 34%</h3>
+          <p>
+            When the model predicted Melanoma, 34% were actually Melanoma in the test split—showing many false positives from high sensitivity.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unsupported Image Detection & AI Tools -->
+    <section class="info-grid">
+      <article class="glass-card info-card">
+        <h2 class="section-heading">Unsupported Image Detection</h2>
+        <p class="info-desc">
+          Because the main CNN only knows two classes (Benign Nevi and Melanoma), an extra pre-check runs
+          <strong>before</strong> the main classifier to filter out unrelated images such as guitars, flowers, or cars:
+        </p>
+        <div class="file-breakdown">
+          <div class="file-row">
+            <code>Layer 1 · MobileNetV2</code>
+            <span>Pretrained object filter for clearly non-skin items</span>
+          </div>
+          <div class="file-row">
+            <code>Layer 2 · Color Check</code>
+            <span>Inclusive YCbCr skin/lesion &amp; grayscale check</span>
+          </div>
+        </div>
+        <p class="info-desc">
+          These checks are <strong>imperfect</strong> and may incorrectly accept warm-colored non-skin objects or reject unusual real photos.
+          They are <strong>not medical validation</strong>.
+        </p>
+      </article>
+
+      <article class="glass-card info-card">
+        <h2 class="section-heading">AI Tools &amp; Development Process</h2>
+        <p class="info-desc">
+          Tools used to train, export, integrate, and publish DermaVision:
+        </p>
+        <div class="file-breakdown">
+          <div class="file-row">
+            <code>Google Colab</code>
+            <span>Cloud GPU environment used to train the CNN</span>
+          </div>
+          <div class="file-row">
+            <code>Python · TensorFlow · Keras</code>
+            <span>Data loading, augmentation, training &amp; H5 export</span>
+          </div>
+          <div class="file-row">
+            <code>TensorFlow.js</code>
+            <span>Client-side browser inference &amp; MobileNetV2 filter</span>
+          </div>
+          <div class="file-row">
+            <code>Flask · GitHub</code>
+            <span>Web server integration, version control &amp; hosting</span>
+          </div>
         </div>
       </article>
     </section>

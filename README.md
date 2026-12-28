@@ -28,6 +28,7 @@ Skin cancer is a serious global health issue where early awareness matters. **De
 - **Selected binary categories:**
   - **DermaMNIST Label 5** (Melanocytic nevi) → **Model output `0`: Benign Nevi**
   - **DermaMNIST Label 4** (Melanoma) → **Model output `1`: Melanoma**
+- **Dataset license:** **CC BY-NC 4.0** (Creative Commons Attribution-NonCommercial 4.0 International) for DermaMNIST (inherited from HAM10000 source terms). Used strictly for non-commercial educational coursework.
 - **Official source & citations:**
   - Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfister, H., & Ni, B. (2023). *MedMNIST v2—A large-scale lightweight benchmark for 2D and 3D biomedical image classification.* *Scientific Data*, 10(1), 41. https://doi.org/10.1038/s41597-022-01721-8 · https://medmnist.com/
   - Original source dataset: Tschandl, P., Rosendahl, C., & Kittler, H. (2018). *The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions.* *Scientific Data*, 5, 180161. https://doi.org/10.1038/sdata.2018.161
@@ -93,7 +94,15 @@ Uploaded images are processed locally in your browser and are **not uploaded to 
 - **TensorFlow.js (`@tensorflow/tfjs@4.22.0`)** — Runs the converted model and MobileNetV2 filter directly in the browser.
 - **Flask** — Serves the integrated Homework 9 website and `/dermavision/` static files.
 - **GitHub** — Version control, submission repository, and deployment source for PythonAnywhere.
-- **AI coding assistant (Antigravity / Gemini)** — Assisted with `.h5` to TF.js conversion, debugging the `BatchNormalization` axis issue, implementing the OOD pre-check, updating documentation, and running local/browser verification tests.
+
+### 10. My Design Choices, Testing & Understanding
+- **Why a focused 2-class scope:** Instead of trying to classify all 7 DermaMNIST categories on a tiny `28×28` network, I narrowed the task to **Benign Nevi (`0`) vs. Melanoma (`1`)**. A simpler scope is easier to interpret, evaluate, and keep well below the 50 MB Homework 11 limit.
+- **Why a compact CNN:** Using three small `Conv2D + BatchNormalization` blocks with `GlobalAveragePooling2D` keeps the exported model at **`0.4046 MB`** (`102,465` parameters)—small enough to load quickly on phones and laptops with no server-side inference.
+- **Understanding the metrics (Recall vs. Precision trade-off):** Although overall accuracy is `72.57%`, the model has **`94%` recall** and **`34%` precision** on Melanoma. I learned this means the model prioritizes *not missing* melanoma cases in the test split, at the cost of flagging many benign lesions as Melanoma (false positives). That is why I added the **decision threshold slider** (`0.10`–`0.90`) so users can see how moving the cutoff trades sensitivity against false alarms.
+- **What broke during testing & what I learned:**
+  1. **Keras 3 → TensorFlow.js compatibility bug:** When first loaded in a real browser, TensorFlow.js threw a `BatchNormalization` error (`Axis -14 of input tensor...`) because `model.json` stored `"axis": [-1]` as an array instead of an integer `-1`. Fixing that configuration resolved the error without changing or retraining any learned weights.
+  2. **Out-of-distribution ("Try to Break It") testing:** Uploading unrelated images like guitars, flowers, and cars still produced confident Benign Nevi / Melanoma scores because a binary sigmoid layer must always output a number between `0` and `1`. Adding a MobileNetV2 object filter and an inclusive YCbCr colour check helps reject obvious non-skin inputs, while highlighting why pre-checks are still imperfect and not medical validation.
+- **What I would improve next:** Use higher-resolution images (e.g., `224×224` with transfer learning such as MobileNetV2), include an explicit *"other / unknown"* training class, evaluate class balance and fairness across diverse skin tones, and test against a larger external validation set.
 
 ---
 

@@ -22,9 +22,55 @@ const CLASS_LABELS = {
 };
 
 let model = null;
+let gatekeeperModel = null;
 let webcamStream = null;
 let lastProbability = null; // raw sigmoid P(class = 1)
 let currentObjectUrl = null;
+
+// Curated ImageNet keywords for clearly non-skin objects/scenes.
+// Intentionally excludes ambiguous textures (e.g. "band aid", "tick", "spot", "velvet", "dough")
+// that MobileNet can sometimes predict on genuine close-up dermoscopic skin-lesion images.
+const NON_SKIN_KEYWORDS = [
+  // Musical instruments
+  'guitar', 'violin', 'cello', 'piano', 'keyboard', 'drum', 'banjo', 'ukulele',
+  'trumpet', 'saxophone', 'flute', 'harp', 'organ', 'accordion',
+  // Vehicles
+  'car', 'sports car', 'convertible', 'sedan', 'coupe', 'limousine', 'cab', 'taxi',
+  'minivan', 'suv', 'truck', 'pickup', 'bus', 'tractor', 'ambulance', 'police van',
+  'bicycle', 'bike', 'motorcycle', 'moped', 'scooter', 'airplane', 'airliner', 'jet',
+  'boat', 'ship', 'yacht', 'canoe', 'train', 'locomotive', 'tram', 'wheel', 'tire',
+  // Flowers & plants
+  'flower', 'daisy', 'rose', 'sunflower', 'tulip', 'orchid', 'lily', 'lotus',
+  'daffodil', 'lavender', 'bouquet', 'blossom', 'petal', 'vase', 'flowerpot',
+  'pot', 'tree', 'palm', 'pine', 'forest', 'grass', 'leaf', 'fern', 'cactus',
+  'lady\'s slipper', 'hip', 'rapeseed', 'corn', 'broccoli', 'cabbage', 'cauliflower',
+  // Electronics & everyday objects
+  'laptop', 'notebook computer', 'desktop computer', 'monitor', 'screen', 'television',
+  'mouse', 'remote control', 'cellular telephone', 'smartphone', 'iphone', 'ipod',
+  'camera', 'reflex camera', 'microphone', 'headphone', 'speaker', 'printer',
+  'clock', 'watch', 'sunglass', 'glasses', 'umbrella', 'backpack', 'suitcase',
+  // Furniture & household
+  'chair', 'armchair', 'sofa', 'couch', 'table', 'desk', 'bed', 'pillow', 'lamp',
+  'bookcase', 'wardrobe', 'door', 'window', 'bottle', 'wine bottle', 'water bottle',
+  'cup', 'mug', 'coffee mug', 'pitcher', 'teapot', 'plate', 'bowl', 'spoon', 'fork',
+  'knife', 'pan', 'frying pan', 'book', 'comic book', 'envelope', 'notebook',
+  // Food & drinks
+  'pizza', 'cheeseburger', 'hamburger', 'hotdog', 'sandwich', 'burrito', 'taco',
+  'cake', 'cupcake', 'ice cream', 'banana', 'apple', 'orange', 'lemon', 'strawberry',
+  'pineapple', 'watermelon', 'grape', 'espresso', 'coffee', 'soup', 'pasta',
+  // Animals & pets
+  'dog', 'puppy', 'retriever', 'terrier', 'poodle', 'bulldog', 'husky', 'shepherd',
+  'beagle', 'pug', 'chihuahua', 'cat', 'kitten', 'tabby', 'persian', 'siamese',
+  'bird', 'parrot', 'eagle', 'owl', 'duck', 'penguin', 'flamingo', 'swan',
+  'fish', 'goldfish', 'shark', 'whale', 'dolphin', 'horse', 'zebra', 'cow', 'sheep',
+  'lion', 'tiger', 'leopard', 'bear', 'panda', 'elephant', 'giraffe', 'monkey',
+  'butterfly', 'dragonfly', 'bee', 'spider', 'snake', 'lizard', 'turtle', 'frog',
+  // Buildings, clothing & outdoor scenes
+  'building', 'house', 'church', 'mosque', 'castle', 'skyscraper', 'tower', 'bridge',
+  'stadium', 'palace', 'mountain', 'alp', 'volcano', 'cliff', 'beach', 'seashore',
+  'ocean', 'lake', 'river', 'waterfall', 'street', 'highway', 'fence', 'shoe',
+  'sneaker', 'boot', 'hat', 'cap', 'helmet', 'shirt', 'suit', 'dress', 'tie', 'jean',
+];
 
 // DOM references
 const el = {
@@ -126,11 +172,118 @@ async function loadModel() {
     el.metricBackend.textContent = backendName;
     setModelStatus('ready', `Model loaded in ${loadMs} ms on ${backendName}. Ready to analyze images locally.`);
     updateActionButtons();
+
+    // Load optional MobileNetV2 gatekeeper in the background for non-skin rejection
+    loadGatekeeper();
   } catch (err) {
     console.error('DermaVision model load failed:', err);
     el.metricBackend.textContent = 'Error';
     setModelStatus('error', `Could not load model: ${err.message || err}`);
   }
+}
+
+async function loadGatekeeper() {
+  if (typeof mobilenet === 'undefined') {
+    console.warn('MobileNet gatekeeper script not available; falling back to pixel-distribution check.');
+    return;
+  }
+  try {
+    gatekeeperModel = await mobilenet.load({ version: 2, alpha: 0.5 });
+    console.log('DermaVision OOD gatekeeper ready (MobileNetV2 alpha 0.5).');
+  } catch (err) {
+    console.warn('MobileNet gatekeeper failed to load; falling back to pixel-distribution check:', err);
+    gatekeeperModel = null;
+  }
+}
+
+function matchesNonSkinKeyword(className) {
+  const normalized = className.toLowerCase();
+  return NON_SKIN_KEYWORDS.some((kw) => {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(normalized);
+  });
+}
+
+async function checkNonSkinObject(sourceEl) {
+  if (!gatekeeperModel) return null;
+  try {
+    const predictions = await gatekeeperModel.classify(sourceEl, 3);
+    for (const pred of predictions) {
+      if (matchesNonSkinKeyword(pred.className) && pred.probability >= 0.20) {
+        const primaryLabel = pred.className.split(',')[0].trim();
+        const pct = (pred.probability * 100).toFixed(0);
+        return `Detected non-skin object ("${primaryLabel}", ${pct}% match). Please upload a close-up photo of a skin lesion.`;
+      }
+    }
+  } catch (err) {
+    console.warn('Gatekeeper classification skipped:', err);
+  }
+  return null;
+}
+
+function checkSkinPixelDistribution(sourceEl) {
+  const size = 96;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = size;
+  offscreen.height = size;
+  const ctx = offscreen.getContext('2d');
+  ctx.drawImage(sourceEl, 0, 0, size, size);
+
+  const { data } = ctx.getImageData(0, 0, size, size);
+  const totalPixels = size * size;
+  let colorPixels = 0;
+  let skinLikePixels = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+
+    const maxC = Math.max(r, g, b);
+    const minC = Math.min(r, g, b);
+    if (maxC - minC > 14) {
+      colorPixels++;
+    }
+
+    // Inclusive YCbCr chrominance check supporting light, medium, olive, brown,
+    // and deep dark skin tones as well as pinkish/reddish or dark melanin lesions.
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+    const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+
+    const inYCbCrSkin = cb >= 70 && cb <= 134 && cr >= 124 && cr <= 184 && y >= 18;
+    const inWarmDarkLesion = r >= 25 && r > g * 1.05 && r > b * 1.08 && y < 110;
+    if (inYCbCrSkin || inWarmDarkLesion) {
+      skinLikePixels++;
+    }
+  }
+
+  const colorRatio = colorPixels / totalPixels;
+  const skinRatio = skinLikePixels / totalPixels;
+
+  if (colorRatio < 0.08) {
+    return 'Image appears mostly grayscale or monochrome (e.g., a document, diagram, or screenshot). Please upload a color close-up photo of a skin lesion.';
+  }
+  if (skinRatio < 0.40) {
+    return `Only ${(skinRatio * 100).toFixed(0)}% of pixels fall within human skin/lesion color ranges. Please upload a clear, close-up photo of a skin lesion.`;
+  }
+  return null;
+}
+
+function renderUnsupported(reason, elapsedMs) {
+  lastProbability = null;
+  el.resultHero.className = 'result-hero unsupported';
+  el.resultBadge.textContent = 'Unsupported Image';
+  el.resultLabel.textContent = 'Unsupported Image';
+  el.resultSubtitle.textContent = reason;
+  el.probBenignVal.textContent = '—';
+  el.probBenignBar.style.width = '0%';
+  el.probMalignantVal.textContent = '—';
+  el.probMalignantBar.style.width = '0%';
+  if (typeof elapsedMs === 'number') {
+    el.inferenceTime.textContent = `${elapsedMs} ms`;
+  }
+  updateActionButtons();
 }
 
 function updateActionButtons() {
@@ -206,6 +359,23 @@ async function analyzeSource(sourceEl) {
   try {
     drawToModelPreview(sourceEl);
     const t0 = performance.now();
+
+    // Dual-layer out-of-distribution (OOD) validation BEFORE calling the CNN:
+    // 1. MobileNetV2 object gatekeeper rejects clearly non-skin objects (guitars, flowers, cars, etc.)
+    // 2. Inclusive YCbCr skin/lesion pixel check rejects grayscale docs and non-skin scenes.
+    const objectRejectReason = await checkNonSkinObject(sourceEl);
+    if (objectRejectReason) {
+      const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
+      renderUnsupported(objectRejectReason, elapsedMs);
+      return;
+    }
+
+    const pixelRejectReason = checkSkinPixelDistribution(sourceEl);
+    if (pixelRejectReason) {
+      const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
+      renderUnsupported(pixelRejectReason, elapsedMs);
+      return;
+    }
 
     const probability = tf.tidy(() => {
       // Read 28x28 RGB pixels directly from the preview canvas and scale to [0, 1]

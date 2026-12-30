@@ -3,128 +3,237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Virtual Pet</title>
+  <title>Pixel Sanctuary — Virtual Pet | My Digital World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-  <div id="game-container">
-    <!-- Header with page title and sound toggle -->
+  <div class="bg-orb o1" aria-hidden="true"></div>
+  <div class="bg-orb o2" aria-hidden="true"></div>
+
+  <!-- Top Utility Bar -->
+  <nav class="game-topbar">
+    <a href="/" class="back-link">← My Digital World</a>
+    <div class="topbar-right">
+      <button id="btn-theme" class="pill-btn" type="button" title="Switch sky theme">🌙 Night</button>
+      <button id="btn-sound" class="pill-btn" type="button" aria-label="Toggle Sound">🔊 Sound: ON</button>
+    </div>
+  </nav>
+
+  <main id="game-container">
+    <!-- Header HUD -->
     <header id="header-area">
-      <h1 id="game-title">Virtual Pet</h1>
-      <button id="btn-sound" class="btn-sound" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊 Sound: ON</button>
+      <div class="title-block">
+        <span class="game-eyebrow">✦ VIRTUAL PET SANCTUARY ✦</span>
+        <h1 id="game-title">Pixel Sanctuary</h1>
+      </div>
+      <div class="hud-pills">
+        <div class="hud-pill hud-coins" title="Coins">🪙 <span id="coins-value">20</span></div>
+        <div class="hud-pill hud-level" title="Level">⭐ Lv <span id="level-value">1</span></div>
+        <div class="hud-pill hud-time" title="Survival Time">⏱ <span id="timer">00:00</span></div>
+      </div>
     </header>
 
-    <!-- Pet display area -->
-    <div id="pet-area">
-      <div id="pet-name-badge">
-        <h2 id="pet-name">Pixel</h2>
+    <!-- XP Progress Strip -->
+    <div class="xp-strip">
+      <span class="xp-label">XP</span>
+      <div class="xp-track"><div id="xp-bar" class="xp-fill" style="width: 0%;"></div></div>
+      <span id="xp-text" class="xp-text">0 / 50</span>
+    </div>
+
+    <!-- Living Sanctuary Stage -->
+    <section id="pet-stage" class="sky-night" aria-label="Pixel's sanctuary">
+      <!-- Sky Props -->
+      <div class="sky-celestial" aria-hidden="true"></div>
+      <div class="sky-stars" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="sky-cloud c1" aria-hidden="true"></div>
+      <div class="sky-cloud c2" aria-hidden="true"></div>
+
+      <!-- Hills Ground -->
+      <div class="ground-hill hill-back" aria-hidden="true"></div>
+      <div class="ground-hill hill-front" aria-hidden="true"></div>
+
+      <!-- Mini-Game Overlay Layer -->
+      <div id="star-game-layer" class="hidden" aria-live="polite">
+        <div class="minigame-hud">
+          <span>⭐ Score: <strong id="mg-score">0</strong></span>
+          <span>⏱ <strong id="mg-time">15</strong>s</span>
+        </div>
+        <div id="star-spawn-zone"></div>
       </div>
 
-      <!-- Particle overlay for floating stars, sparkles, and Z symbols -->
+      <!-- Particle Layer -->
       <div id="particle-container" aria-hidden="true"></div>
 
-      <!-- Pet character SVG -->
-      <svg id="pet-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Pixel the virtual pet">
-        <!-- Ears (behind body) -->
-        <ellipse cx="55" cy="68" rx="18" ry="22" fill="var(--pet-body)" class="pet-body-part"/>
-        <ellipse cx="145" cy="68" rx="18" ry="22" fill="var(--pet-body)" class="pet-body-part"/>
+      <!-- Name Badge & Pet Hint -->
+      <div id="pet-name-badge">
+        <span id="pet-name">PIXEL</span>
+      </div>
+
+      <!-- Upgraded Expressive SVG Character -->
+      <svg id="pet-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" role="button" tabindex="0" aria-label="Click to pet Pixel">
+        <!-- Soft Shadow on grass -->
+        <ellipse cx="110" cy="188" rx="58" ry="12" fill="rgba(0,0,0,0.28)" class="pet-shadow"/>
+
+        <!-- Ears -->
+        <g class="pet-ear-left">
+          <ellipse cx="64" cy="76" rx="20" ry="26" fill="var(--pet-body)" class="pet-body-part"/>
+          <ellipse cx="64" cy="78" rx="10" ry="14" fill="var(--pet-inner-ear)"/>
+        </g>
+        <g class="pet-ear-right">
+          <ellipse cx="156" cy="76" rx="20" ry="26" fill="var(--pet-body)" class="pet-body-part"/>
+          <ellipse cx="156" cy="78" rx="10" ry="14" fill="var(--pet-inner-ear)"/>
+        </g>
 
         <!-- Body -->
-        <ellipse cx="100" cy="120" rx="70" ry="60" fill="var(--pet-body)" class="pet-body-part"/>
+        <ellipse cx="110" cy="132" rx="74" ry="62" fill="var(--pet-body)" class="pet-body-part"/>
+        <!-- Soft Belly Patch -->
+        <ellipse cx="110" cy="152" rx="46" ry="34" fill="var(--pet-belly)" opacity="0.55"/>
 
-        <!-- Cheeks -->
-        <circle cx="58" cy="128" r="10" fill="var(--pet-cheek)" class="pet-cheek" opacity="0.6"/>
-        <circle cx="142" cy="128" r="10" fill="var(--pet-cheek)" class="pet-cheek" opacity="0.6"/>
+        <!-- Cute Paws -->
+        <ellipse cx="76" cy="183" rx="15" ry="9" fill="var(--pet-body-shade)" class="pet-paw"/>
+        <ellipse cx="144" cy="183" rx="15" ry="9" fill="var(--pet-body-shade)" class="pet-paw"/>
 
-        <!-- Eyes (normal) -->
+        <!-- Blush Cheeks -->
+        <ellipse cx="64" cy="138" rx="12" ry="8" fill="var(--pet-cheek)" class="pet-cheek" opacity="0.7"/>
+        <ellipse cx="156" cy="138" rx="12" ry="8" fill="var(--pet-cheek)" class="pet-cheek" opacity="0.7"/>
+
+        <!-- Normal Eyes with Glossy Highlights -->
         <g id="pet-left-eye">
-          <ellipse cx="78" cy="108" rx="14" ry="16" fill="var(--pet-eye-white)"/>
-          <circle id="pet-left-pupil" cx="78" cy="110" r="7" fill="var(--pet-eye-pupil)"/>
+          <ellipse cx="86" cy="118" rx="15" ry="17" fill="#ffffff"/>
+          <g id="pupil-group-left">
+            <circle id="pet-left-pupil" cx="86" cy="120" r="8" fill="#130d24"/>
+            <circle cx="83" cy="116" r="3" fill="#ffffff"/>
+            <circle cx="89" cy="123" r="1.4" fill="#ffffff" opacity="0.8"/>
+          </g>
         </g>
         <g id="pet-right-eye">
-          <ellipse cx="122" cy="108" rx="14" ry="16" fill="var(--pet-eye-white)"/>
-          <circle id="pet-right-pupil" cx="122" cy="110" r="7" fill="var(--pet-eye-pupil)"/>
+          <ellipse cx="134" cy="118" rx="15" ry="17" fill="#ffffff"/>
+          <g id="pupil-group-right">
+            <circle id="pet-right-pupil" cx="134" cy="120" r="8" fill="#130d24"/>
+            <circle cx="131" cy="116" r="3" fill="#ffffff"/>
+            <circle cx="137" cy="123" r="1.4" fill="#ffffff" opacity="0.8"/>
+          </g>
         </g>
 
-        <!-- Sleeping eyes (closed curves, active during Sleep nap) -->
+        <!-- Sleeping Eyes -->
         <g id="pet-sleeping-eyes" style="display: none;">
-          <path id="pet-left-sleep-eye" d="M 66 110 Q 78 98 90 110" stroke="var(--pet-sleeping-eye)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-          <path id="pet-right-sleep-eye" d="M 110 110 Q 122 98 134 110" stroke="var(--pet-sleeping-eye)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M 73 120 Q 86 108 99 120" stroke="#130d24" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M 121 120 Q 134 108 147 120" stroke="#130d24" stroke-width="4" fill="none" stroke-linecap="round"/>
         </g>
 
-        <!-- X eyes (game over only, hidden by default) -->
+        <!-- X Eyes (Game Over) -->
         <g id="pet-left-x" style="display: none;">
-          <line x1="68" y1="100" x2="88" y2="118" stroke="var(--pet-eye-pupil)" stroke-width="3" stroke-linecap="round"/>
-          <line x1="88" y1="100" x2="68" y2="118" stroke="var(--pet-eye-pupil)" stroke-width="3" stroke-linecap="round"/>
+          <line x1="76" y1="110" x2="96" y2="128" stroke="#130d24" stroke-width="4" stroke-linecap="round"/>
+          <line x1="96" y1="110" x2="76" y2="128" stroke="#130d24" stroke-width="4" stroke-linecap="round"/>
         </g>
         <g id="pet-right-x" style="display: none;">
-          <line x1="112" y1="100" x2="132" y2="118" stroke="var(--pet-eye-pupil)" stroke-width="3" stroke-linecap="round"/>
-          <line x1="132" y1="100" x2="112" y2="118" stroke="var(--pet-eye-pupil)" stroke-width="3" stroke-linecap="round"/>
+          <line x1="124" y1="110" x2="144" y2="128" stroke="#130d24" stroke-width="4" stroke-linecap="round"/>
+          <line x1="144" y1="110" x2="124" y2="128" stroke="#130d24" stroke-width="4" stroke-linecap="round"/>
         </g>
 
         <!-- Mouth -->
-        <path id="pet-mouth" d="M 85 135 Q 100 148 115 135" fill="none" stroke="var(--pet-eye-pupil)" stroke-width="2.5" stroke-linecap="round"/>
+        <path id="pet-mouth" d="M 94 146 Q 110 160 126 146" fill="none" stroke="#130d24" stroke-width="3.2" stroke-linecap="round"/>
 
-        <!-- Food item for feeding animation (visible treat moving toward Pixel's mouth) -->
+        <!-- Food Treat -->
         <g id="pet-food-item" style="display: none;">
-          <ellipse cx="100" cy="155" rx="13" ry="10" fill="#FF4FA3" stroke="#F5EDF9" stroke-width="1.5"/>
-          <circle cx="95" cy="153" r="1.5" fill="#F5EDF9"/>
-          <circle cx="100" cy="152" r="1.5" fill="#A855F7"/>
-          <circle cx="105" cy="155" r="1.5" fill="#F5EDF9"/>
+          <ellipse cx="110" cy="164" rx="15" ry="11" fill="#ff5ca8" stroke="#fff" stroke-width="2"/>
+          <circle cx="105" cy="161" r="2" fill="#fff"/>
+          <circle cx="112" cy="160" r="2" fill="#fde047"/>
+          <circle cx="116" cy="165" r="1.8" fill="#67e8f9"/>
+        </g>
+
+        <!-- Wearable Accessories -->
+        <g id="acc-bow" class="accessory hidden">
+          <path d="M 94 74 L 110 82 L 94 90 Z" fill="#ff5ca8"/>
+          <path d="M 126 74 L 110 82 L 126 90 Z" fill="#ff5ca8"/>
+          <circle cx="110" cy="82" r="5" fill="#fde047"/>
+        </g>
+        <g id="acc-shades" class="accessory hidden">
+          <rect x="68" y="106" width="36" height="22" rx="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <rect x="116" y="106" width="36" height="22" rx="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="104" y1="115" x2="116" y2="115" stroke="#38bdf8" stroke-width="3"/>
+        </g>
+        <g id="acc-wizard" class="accessory hidden">
+          <polygon points="110,20 72,78 148,78" fill="#5b21b6" stroke="#c084fc" stroke-width="2.5"/>
+          <ellipse cx="110" cy="78" rx="48" ry="10" fill="#4c1d95" stroke="#c084fc" stroke-width="2"/>
+          <text x="110" y="60" text-anchor="middle" fill="#fde047" font-size="16">★</text>
+        </g>
+        <g id="acc-crown" class="accessory hidden">
+          <polygon points="78,76 86,44 102,62 110,36 118,62 134,44 142,76" fill="#fbbf24" stroke="#fef08a" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="110" cy="64" r="4" fill="#ff5ca8"/>
         </g>
       </svg>
 
-      <p id="mood-text">🙂 Your pet is doing okay.</p>
-      <p id="status-text"></p>
-    </div>
+      <!-- Mood & Status Overlay Strip -->
+      <div class="stage-caption">
+        <p id="mood-text">🙂 Pixel is waiting for adventure! Click Pixel to pet.</p>
+        <p id="status-text"></p>
+      </div>
+    </section>
 
-    <!-- Stats display area -->
-    <div id="stats-area">
+    <!-- Stats Bars -->
+    <section id="stats-area">
       <div class="stat-row">
         <span class="stat-label">🍗 Hunger</span>
-        <div class="stat-bar-bg">
-          <div id="hunger-bar" class="stat-bar-fill"></div>
-        </div>
+        <div class="stat-bar-bg"><div id="hunger-bar" class="stat-bar-fill fill-hunger"></div></div>
         <span id="hunger-value" class="stat-value">50 / 100</span>
       </div>
-
       <div class="stat-row">
-        <span class="stat-label">😊 Happiness</span>
-        <div class="stat-bar-bg">
-          <div id="happiness-bar" class="stat-bar-fill"></div>
-        </div>
+        <span class="stat-label">😊 Joy</span>
+        <div class="stat-bar-bg"><div id="happiness-bar" class="stat-bar-fill fill-joy"></div></div>
         <span id="happiness-value" class="stat-value">50 / 100</span>
       </div>
-
       <div class="stat-row">
         <span class="stat-label">⚡ Energy</span>
-        <div class="stat-bar-bg">
-          <div id="energy-bar" class="stat-bar-fill"></div>
-        </div>
+        <div class="stat-bar-bg"><div id="energy-bar" class="stat-bar-fill fill-energy"></div></div>
         <span id="energy-value" class="stat-value">50 / 100</span>
       </div>
-    </div>
+    </section>
 
-    <!-- Action buttons area -->
-    <div id="actions-area">
-      <button id="btn-feed" disabled>Feed</button>
-      <button id="btn-play" disabled>Play</button>
-      <button id="btn-sleep" disabled>Sleep</button>
-    </div>
+    <!-- Action Controls -->
+    <section id="actions-area">
+      <button id="btn-feed" class="action-btn act-feed" disabled>🍗 Feed</button>
+      <button id="btn-play" class="action-btn act-play" disabled>🎾 Play</button>
+      <button id="btn-sleep" class="action-btn act-sleep" disabled>💤 Sleep</button>
+      <button id="btn-minigame" class="action-btn act-star" disabled>⭐ Star Game</button>
+    </section>
 
-    <!-- Game info area (timer hidden visually to remove annoyance while preserving internal tracking) -->
-    <div id="info-area">
-      <span id="timer" class="hidden" aria-hidden="true">00:00</span>
-      <button id="btn-start">Start Game</button>
-      <button id="btn-restart" class="hidden">Restart</button>
-    </div>
+    <!-- Wardrobe / Shop Strip -->
+    <section class="wardrobe-area">
+      <div class="wardrobe-head">
+        <span>✨ Wardrobe &amp; Accessories</span>
+        <span class="best-badge">Best Time: <strong id="best-time">00:00</strong> · Best Stars: <strong id="best-stars">0</strong></span>
+      </div>
+      <div class="wardrobe-grid" id="wardrobe-grid">
+        <button type="button" class="ward-btn active" data-acc="none" data-cost="0">😊 None</button>
+        <button type="button" class="ward-btn" data-acc="bow" data-cost="0">🎀 Bow<small>Free</small></button>
+        <button type="button" class="ward-btn" data-acc="shades" data-cost="15">😎 Shades<small>🪙 15</small></button>
+        <button type="button" class="ward-btn" data-acc="wizard" data-cost="30">🎩 Wizard<small>🪙 30</small></button>
+        <button type="button" class="ward-btn" data-acc="crown" data-cost="50">👑 Crown<small>🪙 50</small></button>
+      </div>
+    </section>
 
-    <!-- Game Over overlay -->
+    <!-- Start / Restart Bar -->
+    <footer id="info-area">
+      <button id="btn-start" class="primary-cta">🚀 Start Game</button>
+      <button id="btn-restart" class="primary-cta hidden">🔄 Play Again</button>
+      <p class="shortcuts-hint">Shortcuts: <kbd>F</kbd> Feed · <kbd>P</kbd> Play · <kbd>S</kbd> Sleep · <kbd>M</kbd> Mute · Tap Pixel to pet!</p>
+    </footer>
+
+    <!-- Game Over Overlay -->
     <div id="game-over-overlay" class="hidden">
-      <div id="game-over-icon">💀</div>
+      <div id="game-over-icon">💫</div>
+      <h2>Pixel Needed a Break!</h2>
       <p id="game-over-message"></p>
+      <button id="btn-overlay-restart" class="primary-cta">🔄 Restart Adventure</button>
     </div>
-  </div>
+  </main>
 </body>
 </html>

@@ -3,151 +3,268 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Digital Art Museum | Live Art Institute Gallery</title>
-  <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
+  <title>Museum &amp; Cosmic API Universe | My Digital World</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/api/style.css">
-  <!-- JavaScript -->
   <script src="/api/museum.js" defer></script>
 </head>
 <body>
-  <!-- Museum Navigation Bar -->
+  <!-- Subtle ambient backdrop -->
+  <div class="ambient-glow ag-1" aria-hidden="true"></div>
+  <div class="ambient-glow ag-2" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar -->
   <header class="museum-navbar">
     <div class="nav-container">
-      <a href="/" class="nav-back-link" title="Return to Homepage">
+      <a href="/" class="nav-back-link" title="Return to My Digital World">
         <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
           <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
         </svg>
-        <span>Back to My Digital World</span>
+        <span>My Digital World</span>
       </a>
-      <span class="museum-live-badge">Live Public API Feed</span>
+
+      <div class="nav-right">
+        <span class="museum-live-badge"><span class="live-dot"></span> 4 Live Public APIs</span>
+        <button type="button" id="open-favorites-btn" class="fav-nav-btn" aria-label="Open saved favorites">
+          <span>♥</span>
+          <span>Saved</span>
+          <span id="fav-count" class="fav-count">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Museum Hero / Header -->
+  <!-- Hero Section -->
   <section class="museum-hero">
     <div class="hero-container">
-      <p class="hero-eyebrow">The Collection Archive</p>
-      <h1 class="museum-title">The Digital Art Museum</h1>
+      <p class="hero-eyebrow">✦ MULTI-API CULTURAL ARCHIVE ✦</p>
+      <h1 class="museum-title">Museum &amp; Cosmic <span class="gold-grad">Universe</span></h1>
       <p class="museum-concept">
-        The Digital Art Museum is an interactive curation platform connected directly to the Art Institute of Chicago's public repository. It transforms raw museum data into an accessible visual gallery, allowing visitors to explore historical artworks, study techniques, and discover cultural provenance in real time.
+        Explore world-renowned masterworks from the <strong>Art Institute of Chicago</strong>,
+        thousands of books in the <strong>Bookmark Live Library</strong> (with Reader, Themes &amp; AI Voice),
+        deep-space imagery from <strong>NASA</strong>, and live <strong>Curated Wisdom</strong>.
       </p>
+
+      <!-- Live Quote Ribbon (API #4: DummyJSON Quotes) -->
+      <div class="quote-ribbon" id="quote-ribbon">
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <div class="quote-body">
+          <p id="quote-text" class="quote-text">Art enables us to find ourselves and lose ourselves at the same time.</p>
+          <span id="quote-author" class="quote-author">— Loading live wisdom...</span>
+        </div>
+        <button type="button" id="refresh-quote-btn" class="quote-refresh-btn" title="Fetch another quote" aria-label="Refresh quote">↻</button>
+      </div>
+
+      <!-- API Source Tab Switcher -->
+      <div class="source-tabs" role="tablist" aria-label="Choose live API source">
+        <button type="button" class="source-tab active" data-source="artic" role="tab" aria-selected="true">
+          <span class="tab-icon">🏛️</span>
+          <span>Art Institute of Chicago</span>
+        </button>
+        <button type="button" class="source-tab" data-source="books" role="tab" aria-selected="false">
+          <span class="tab-icon">📚</span>
+          <span>Bookmark Library</span>
+        </button>
+        <button type="button" class="source-tab" data-source="nasa" role="tab" aria-selected="false">
+          <span class="tab-icon">🚀</span>
+          <span>NASA Space Archive</span>
+        </button>
+      </div>
     </div>
   </section>
 
-  <!-- Interactive Controls: Search and Filter -->
+  <!-- Search & Filters -->
   <section class="controls-section">
     <div class="controls-container">
-      <!-- Search Bar -->
-      <form id="search-form" class="search-form" role="search">
-        <div class="search-input-wrapper">
-          <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
-            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
-          </svg>
-          <input 
-            type="search" 
-            id="search-input" 
-            class="search-input" 
-            placeholder="Search artworks by title or artist (e.g. Monet, Painting, Landscape)..."
-            aria-label="Search artworks"
-          >
-          <button type="button" id="clear-search-btn" class="clear-btn" aria-label="Clear search" hidden>&times;</button>
-        </div>
-        <button type="submit" class="btn-search">Search Gallery</button>
-      </form>
+      <div class="controls-top">
+        <form id="search-form" class="search-form" role="search">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+              <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="Search artworks, artists, landscapes..."
+              aria-label="Search current API archive"
+            >
+            <button type="button" id="clear-search-btn" class="clear-btn" aria-label="Clear search" hidden>&times;</button>
+          </div>
+          <button type="submit" class="btn-search">Search</button>
+        </form>
 
-      <!-- Category Filter Pills -->
-      <div class="filters-bar" role="group" aria-label="Filter by Medium">
+        <button type="button" id="surprise-btn" class="btn-surprise" title="Spotlight a random discovery">
+          <span>🎲</span> Surprise Me
+        </button>
+      </div>
+
+      <!-- Dynamic Filter Pills -->
+      <div class="filters-bar" role="group" aria-label="Curated collections">
         <span class="filter-label">Curated Collections:</span>
-        <div class="filter-pills">
-          <button type="button" class="filter-pill active" data-query="">All Masterpieces</button>
-          <button type="button" class="filter-pill" data-query="landscape">Landscapes &amp; Nature</button>
-          <button type="button" class="filter-pill" data-query="flowers">Gardens &amp; Flowers</button>
-          <button type="button" class="filter-pill" data-query="architecture">Architecture &amp; Cities</button>
-          <button type="button" class="filter-pill" data-query="still life">Still Life</button>
-        </div>
+        <div class="filter-pills" id="filter-pills"></div>
       </div>
     </div>
   </section>
 
-  <!-- Main Museum Gallery Area -->
+  <!-- Main Gallery -->
   <main class="gallery-section">
     <div class="gallery-container">
-      <!-- Active Results Counter -->
-      <div id="results-meta" class="results-meta" aria-live="polite"></div>
-
-      <!-- State: Loading -->
-      <div id="loading-state" class="state-container" aria-live="polite">
-        <div class="museum-spinner" aria-hidden="true"></div>
-        <p class="state-title">Retrieving Collection Artifacts</p>
-        <p class="state-desc">Fetching high-resolution records from the Art Institute of Chicago...</p>
+      <div class="results-bar">
+        <div id="results-meta" class="results-meta" aria-live="polite"></div>
+        <span id="source-endpoint-tag" class="endpoint-tag">API: api.artic.edu</span>
       </div>
 
-      <!-- State: Error -->
-      <div id="error-state" class="state-container error-state" style="display: none;" aria-live="assertive">
+      <!-- Loading Skeletons -->
+      <div id="loading-state" class="skeleton-grid" aria-live="polite" aria-label="Loading live archive">
+        <div class="skeleton-card"><div class="skel-img"></div><div class="skel-line w80"></div><div class="skel-line w50"></div></div>
+        <div class="skeleton-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w40"></div></div>
+        <div class="skeleton-card"><div class="skel-img"></div><div class="skel-line w85"></div><div class="skel-line w55"></div></div>
+        <div class="skeleton-card"><div class="skel-img"></div><div class="skel-line w75"></div><div class="skel-line w45"></div></div>
+        <div class="skeleton-card"><div class="skel-img"></div><div class="skel-line w80"></div><div class="skel-line w50"></div></div>
+        <div class="skeleton-card"><div class="skel-img"></div><div class="skel-line w65"></div><div class="skel-line w45"></div></div>
+      </div>
+
+      <!-- Error State -->
+      <div id="error-state" class="state-container" style="display: none;" aria-live="assertive">
         <div class="state-icon">⚠️</div>
-        <p class="state-title">Unable to Load Artwork Data</p>
-        <p id="error-message" class="state-desc">The museum archive service could not be reached right now. Please check your connection and try again.</p>
+        <p class="state-title">Unable to Reach Archive</p>
+        <p id="error-message" class="state-desc">Please check your connection and try again.</p>
         <button type="button" id="retry-btn" class="btn-retry">Retry Connection</button>
       </div>
 
-      <!-- State: Empty Results -->
-      <div id="empty-state" class="state-container empty-state" style="display: none;">
+      <!-- Empty State -->
+      <div id="empty-state" class="state-container" style="display: none;">
         <div class="state-icon">🔍</div>
-        <p class="state-title">No Matching Artworks Found</p>
-        <p class="state-desc">We couldn't find any cataloged pieces matching your search. Try different terms or browse the general collection.</p>
+        <p class="state-title">No Matching Discoveries</p>
+        <p class="state-desc">Try a different keyword or select another curated collection pill.</p>
         <button type="button" id="reset-search-btn" class="btn-retry">Reset Filter</button>
       </div>
 
-      <!-- Gallery Grid of Artwork Cards -->
-      <div id="artwork-grid" class="artwork-grid" aria-label="Artwork Gallery"></div>
+      <!-- Gallery Grid -->
+      <div id="artwork-grid" class="artwork-grid" aria-label="Gallery items"></div>
     </div>
   </main>
 
-  <!-- Artwork Detail Modal -->
+  <!-- Detail Lightbox Modal -->
   <div id="detail-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="modal-window">
       <button type="button" id="close-modal-btn" class="modal-close" aria-label="Close modal">&times;</button>
       <div class="modal-body">
         <div class="modal-media">
-          <img id="modal-image" src="" alt="Artwork enlarged view" loading="lazy">
+          <img id="modal-image" src="" alt="Enlarged discovery view">
         </div>
         <div class="modal-info">
-          <span class="modal-tag">Art Institute of Chicago</span>
+          <span id="modal-source-tag" class="modal-tag">Art Institute of Chicago</span>
           <h2 id="modal-title" class="modal-title"></h2>
           <p id="modal-artist" class="modal-artist"></p>
-          
+          <p id="modal-desc" class="modal-desc" hidden></p>
+
           <div class="modal-metadata-grid">
             <div class="meta-item">
-              <span class="meta-label">Date of Origin</span>
+              <span class="meta-label">Date / Era</span>
               <span id="modal-date" class="meta-val"></span>
             </div>
             <div class="meta-item">
-              <span class="meta-label">Medium & Materials</span>
+              <span class="meta-label" id="modal-meta2-label">Medium</span>
               <span id="modal-medium" class="meta-val"></span>
             </div>
             <div class="meta-item">
-              <span class="meta-label">Place of Origin</span>
+              <span class="meta-label" id="modal-meta3-label">Origin</span>
               <span id="modal-place" class="meta-val"></span>
             </div>
             <div class="meta-item">
-              <span class="meta-label">Artwork ID</span>
+              <span class="meta-label">Catalog ID</span>
               <span id="modal-id" class="meta-val"></span>
             </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="modal-read-btn" class="modal-read-btn" hidden>
+              <span>📖</span> Open Reader &amp; AI Voice
+            </button>
+            <button type="button" id="modal-fav-btn" class="modal-fav-btn">
+              <span>♡</span> Save to Favorites
+            </button>
+            <a id="modal-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="modal-ext-btn" hidden>
+              Open Source ↗
+            </a>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Saved Favorites Slide-Over Drawer -->
+  <div id="fav-drawer-backdrop" class="drawer-backdrop" aria-hidden="true">
+    <aside class="fav-drawer" role="dialog" aria-label="Saved Favorites">
+      <div class="drawer-head">
+        <h3>♥ Saved Collection</h3>
+        <button type="button" id="close-fav-btn" class="modal-close static" aria-label="Close favorites">&times;</button>
+      </div>
+      <div id="fav-list" class="fav-list"></div>
+      <div class="drawer-foot">
+        <button type="button" id="clear-favs-btn" class="btn-clear-favs">Clear All Favorites</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bookmark Full-Screen Reader (Zoom, Color Palette & AI Voice Reader) -->
+  <div id="book-reader" class="bm-reader parchment" aria-hidden="true" role="dialog" aria-modal="true">
+    <header class="bm-reader-topbar">
+      <button type="button" id="bm-reader-close" class="bm-reader-back">← Return to Library</button>
+      <div class="bm-reader-head">
+        <div id="bm-reader-title" class="bm-reader-title">Book Title</div>
+        <div id="bm-reader-author" class="bm-reader-author">Author</div>
+      </div>
+      <div class="bm-reader-controls">
+        <div class="bm-theme-pills" role="group" aria-label="Library color palette">
+          <button type="button" class="bm-theme-btn active" data-palette="parchment">Parchment</button>
+          <button type="button" class="bm-theme-btn" data-palette="sepia">Sepia</button>
+          <button type="button" class="bm-theme-btn" data-palette="cozy">Cozy</button>
+          <button type="button" class="bm-theme-btn" data-palette="midnight">Midnight</button>
+          <button type="button" class="bm-theme-btn" data-palette="rainy">Rainy</button>
+        </div>
+        <div class="bm-zoom-group" aria-label="Zoom content">
+          <button type="button" id="bm-zoom-out" class="bm-zoom-btn" title="Zoom out">A−</button>
+          <span id="bm-zoom-val" class="bm-zoom-val">18px</span>
+          <button type="button" id="bm-zoom-in" class="bm-zoom-btn" title="Zoom in">A+</button>
+        </div>
+      </div>
+    </header>
+    <main class="bm-reader-main">
+      <article class="bm-reader-paper">
+        <div class="bm-reader-cover-wrap">
+          <img id="bm-reader-cover" src="" alt="Book cover" class="bm-reader-cover">
+          <div class="bm-reader-meta-col">
+            <span class="bm-reader-kicker">Open Library Edition</span>
+            <h1 id="bm-reader-h1">Book Title</h1>
+            <p id="bm-reader-byline" class="bm-reader-byline"></p>
+            <p id="bm-reader-details" class="bm-reader-details"></p>
+          </div>
+        </div>
+        <div class="bm-reader-rule"></div>
+        <div id="bm-reader-text" class="bm-reader-text">
+          <p>Loading authentic book description from Open Library...</p>
+        </div>
+      </article>
+    </main>
+    <footer class="bm-reader-footer">
+      <button type="button" id="bm-voice-btn" class="bm-voice-btn">🔊 AI Voice Reader</button>
+      <a id="bm-openlib-link" href="#" target="_blank" rel="noopener noreferrer" class="bm-ext-link">Read / Borrow on Open Library ↗</a>
+    </footer>
+  </div>
+
   <!-- Footer -->
   <footer class="museum-footer">
     <div class="footer-container">
-      <p>Data provided courtesy of the <strong>Art Institute of Chicago API</strong>.</p>
-      <p class="footer-sub">CS CRP Homework 9 · Heuser College · Python Flask Server</p>
+      <p>
+        Powered by <strong>Art Institute of Chicago</strong>, <strong>Open Library API (Bookmark)</strong>,
+        <strong>NASA Images API</strong> &amp; <strong>DummyJSON Quotes</strong>.
+      </p>
+      <p class="footer-sub">My Digital World · CS CRP Homework 9 · Heuser College · Python Flask</p>
     </div>
   </footer>
 </body>

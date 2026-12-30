@@ -1,810 +1,619 @@
 /**
- * Virtual Pet - Stage 1 Core Logic
- * Fully client-side implementation of the Core Logic plan.
+ * Pixel Sanctuary — Upgraded Virtual Pet Engine
+ * Features: Day/Sunset/Night skies, eye tracking, click-to-pet, XP & Levels,
+ * Coins & Wardrobe unlocks, Star Catch Mini-Game, Web Audio SFX & localStorage.
  */
-
-// === Constants ===
-const TICK_INTERVAL = 3000;
-const TIMER_INTERVAL = 1000;
-
-const COOLDOWN_SECONDS = {
-  feed: 3,
-  play: 4,
-  sleep: 5
-};
-
-const BASE_LABELS = {
-  feed: "Feed",
-  play: "Play",
-  sleep: "Sleep"
-};
-
-// === State Variables ===
-let gameState = "idle"; // "idle" | "running" | "gameover"
-
-let stats = {
-  hunger: 50,
-  happiness: 50,
-  energy: 50
-};
-
-let zeroTickCounts = {
-  hunger: 0,
-  happiness: 0,
-  energy: 0
-};
-
-let elapsedSeconds = 0;
-
-// === Timer IDs ===
-let tickTimerId = null;
-let timerTimerId = null;
-
-let cooldownTimerId = {
-  feed: null,
-  play: null,
-  sleep: null
-};
-
-let cooldownActive = {
-  feed: false,
-  play: false,
-  sleep: false
-};
-
-let feedbackTimerId = null;
-let isSleeping = false;
-let sleepTimerId = null;
-
-// === DOM References ===
-const petNameEl = document.getElementById("pet-name");
-const moodTextEl = document.getElementById("mood-text");
-const statusTextEl = document.getElementById("status-text");
-
-const hungerBarEl = document.getElementById("hunger-bar");
-const happinessBarEl = document.getElementById("happiness-bar");
-const energyBarEl = document.getElementById("energy-bar");
-
-const hungerValueEl = document.getElementById("hunger-value");
-const happinessValueEl = document.getElementById("happiness-value");
-const energyValueEl = document.getElementById("energy-value");
-
-const btnFeed = document.getElementById("btn-feed");
-const btnPlay = document.getElementById("btn-play");
-const btnSleep = document.getElementById("btn-sleep");
-
-const timerEl = document.getElementById("timer");
-const btnStart = document.getElementById("btn-start");
-const btnRestart = document.getElementById("btn-restart");
-
-const gameOverOverlay = document.getElementById("game-over-overlay");
-const gameOverMessageEl = document.getElementById("game-over-message");
-const btnSound = document.getElementById("btn-sound");
-
-// === Audio System (Web Audio API) ===
-let soundMuted = false;
-let audioCtx = null;
-
-/**
- * Lazily creates or resumes the Web Audio context on user gesture.
- */
-function getAudioContext() {
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) {
-      audioCtx = new AudioContextClass();
-    }
-  }
-  if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
-  return audioCtx;
-}
-
-/**
- * Synthesizes short, pleasant sound effects without external audio files.
- */
-function playSound(type) {
-  if (soundMuted) return;
-
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-
-    if (type === "feed") {
-      // Pleasant crunch / chirp: two short cheerful tones
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
-      osc1.type = "sine";
-      osc1.frequency.setValueAtTime(520, now);
-      osc1.frequency.exponentialRampToValueAtTime(780, now + 0.08);
-      gain1.gain.setValueAtTime(0.14, now);
-      gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-      osc1.connect(gain1);
-      gain1.connect(ctx.destination);
-      osc1.start(now);
-      osc1.stop(now + 0.12);
-
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = "sine";
-      osc2.frequency.setValueAtTime(780, now + 0.12);
-      osc2.frequency.exponentialRampToValueAtTime(1040, now + 0.22);
-      gain2.gain.setValueAtTime(0.14, now + 0.12);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc2.connect(gain2);
-      gain2.connect(ctx.destination);
-      osc2.start(now + 0.12);
-      osc2.stop(now + 0.25);
-    } else if (type === "play") {
-      // Cheerful arpeggio: C5 -> E5 -> G5
-      const notes = [523.25, 659.25, 783.99];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + i * 0.08);
-        gain.gain.setValueAtTime(0.16, now + i * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + (i + 1) * 0.08 + 0.05);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.08);
-        osc.stop(now + (i + 1) * 0.08 + 0.05);
-      });
-    } else if (type === "sleep") {
-      // Soft gentle lullaby tone fading out smoothly
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(392, now);
-      osc.frequency.linearRampToValueAtTime(329.63, now + 0.35);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.45);
-    } else if (type === "gameover") {
-      // Melancholic descending notes
-      const notes = [392, 349.23, 293.66, 220];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(freq, now + i * 0.16);
-        gain.gain.setValueAtTime(0.12, now + i * 0.16);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + (i + 1) * 0.16);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.16);
-        osc.stop(now + (i + 1) * 0.16);
-      });
-    }
-  } catch (err) {
-    // Fail silently if Web Audio is unsupported or restricted
-  }
-}
-
-/**
- * Toggles audio mute state and updates the UI button.
- */
-function toggleSound() {
-  soundMuted = !soundMuted;
-  if (btnSound) {
-    btnSound.textContent = soundMuted ? "🔇 Sound: OFF" : "🔊 Sound: ON";
-    btnSound.setAttribute("aria-label", soundMuted ? "Unmute sound" : "Mute sound");
-  }
-  if (!soundMuted) {
-    getAudioContext();
-  }
-}
-
-// === Helper Functions ===
-
-/**
- * Clamps a number between min and max inclusive.
- */
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-/**
- * Formats seconds into MM:SS format.
- */
-function formatTime(seconds) {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  const paddedMins = mins < 10 ? "0" + mins : mins;
-  const paddedSecs = secs < 10 ? "0" + secs : secs;
-  return `${paddedMins}:${paddedSecs}`;
-}
-
-/**
- * Computes mood text based on the average of all three stats.
- */
-function getMoodText() {
-  const avg = Math.floor((stats.hunger + stats.happiness + stats.energy) / 3);
-  if (avg >= 70) {
-    return "😊 Your pet is thriving!";
-  } else if (avg >= 40) {
-    return "🙂 Your pet is doing okay.";
-  } else if (avg >= 15) {
-    return "😟 Your pet needs attention!";
-  } else {
-    return "😢 Your pet is in critical condition!";
-  }
-}
-
-/**
- * Computes color for stat bar fill based on current stat value.
- */
-function getBarColor(value) {
-  if (value >= 70) return "var(--bar-green)";
-  if (value >= 40) return "var(--bar-yellow)";
-  if (value >= 15) return "var(--bar-orange)";
-  return "var(--bar-red)";
-}
-
-/**
- * Computes status line about the single lowest stat.
- * Tie-breaker priority: Hunger > Energy > Happiness
- */
-function getDefaultStatusLine() {
-  // Determine lowest stat following tie priority
-  let lowestStat = "hunger";
-  let lowestVal = stats.hunger;
-
-  // Compare with energy: energy only wins if strictly less than hunger
-  if (stats.energy < lowestVal) {
-    lowestStat = "energy";
-    lowestVal = stats.energy;
-  }
-
-  // Compare with happiness: happiness only wins if strictly less than lowestVal
-  if (stats.happiness < lowestVal) {
-    lowestStat = "happiness";
-    lowestVal = stats.happiness;
-  }
-
-  if (lowestVal >= 26) {
-    return "";
-  }
-
-  if (lowestStat === "hunger") {
-    if (lowestVal <= 10) {
-      return "🍽️ Your pet is starving! Feed it immediately!";
-    } else {
-      return "🍽️ Your pet is getting hungry.";
-    }
-  } else if (lowestStat === "energy") {
-    if (lowestVal <= 10) {
-      return "💤 Your pet is exhausted! Let it sleep!";
-    } else {
-      return "💤 Your pet is getting sleepy.";
-    }
-  } else if (lowestStat === "happiness") {
-    if (lowestVal <= 10) {
-      return "🎾 Your pet is miserable! Play with it!";
-    } else {
-      return "🎾 Your pet is getting bored.";
-    }
-  }
-
-  return "";
-}
-
-/**
- * Updates Pixel's SVG expression based on mood and gameState.
- */
-function updatePetExpression() {
-  const petSvg = document.getElementById("pet-svg");
-  const mouth = document.getElementById("pet-mouth");
-  const leftEyeWhite = document.getElementById("pet-left-eye");
-  const rightEyeWhite = document.getElementById("pet-right-eye");
-  const leftX = document.getElementById("pet-left-x");
-  const rightX = document.getElementById("pet-right-x");
-  const leftPupil = document.getElementById("pet-left-pupil");
-  const rightPupil = document.getElementById("pet-right-pupil");
-  const sleepingEyes = document.getElementById("pet-sleeping-eyes");
-
-  if (!petSvg || !mouth) {
-    return;
-  }
-
-  // Remove all mood classes
-  petSvg.classList.remove(
-    "mood-thriving",
-    "mood-okay",
-    "mood-warning",
-    "mood-critical",
-    "mood-dead"
-  );
-
-  if (gameState === "gameover") {
-    isSleeping = false;
-    if (sleepTimerId !== null) {
-      clearTimeout(sleepTimerId);
-      sleepTimerId = null;
-    }
-    petSvg.classList.add("mood-dead");
-    mouth.setAttribute("d", "M 80 140 Q 87 136 94 140 Q 100 144 106 140 Q 113 136 120 140");
-    if (leftEyeWhite) leftEyeWhite.style.display = "none";
-    if (rightEyeWhite) rightEyeWhite.style.display = "none";
-    if (sleepingEyes) sleepingEyes.style.display = "none";
-    if (leftX) leftX.style.display = "block";
-    if (rightX) rightX.style.display = "block";
-    return;
-  }
-
-  // When sleeping during running state, show closed sleeping eye curves
-  if (isSleeping && gameState === "running") {
-    petSvg.classList.add("mood-okay");
-    mouth.setAttribute("d", "M 88 136 Q 100 144 112 136");
-    if (leftEyeWhite) leftEyeWhite.style.display = "none";
-    if (rightEyeWhite) rightEyeWhite.style.display = "none";
-    if (leftX) leftX.style.display = "none";
-    if (rightX) rightX.style.display = "none";
-    if (sleepingEyes) sleepingEyes.style.display = "block";
-    return;
-  }
-
-  // Show normal eyes, hide sleeping and X eyes
-  if (leftEyeWhite) leftEyeWhite.style.display = "";
-  if (rightEyeWhite) rightEyeWhite.style.display = "";
-  if (sleepingEyes) sleepingEyes.style.display = "none";
-  if (leftX) leftX.style.display = "none";
-  if (rightX) rightX.style.display = "none";
-
-  const avg = Math.floor((stats.hunger + stats.happiness + stats.energy) / 3);
-
-  if (avg >= 70) {
-    petSvg.classList.add("mood-thriving");
-    mouth.setAttribute("d", "M 80 138 Q 100 158 120 138");
-    if (leftPupil) leftPupil.setAttribute("r", "8");
-    if (rightPupil) rightPupil.setAttribute("r", "8");
-  } else if (avg >= 40) {
-    petSvg.classList.add("mood-okay");
-    mouth.setAttribute("d", "M 85 135 Q 100 148 115 135");
-    if (leftPupil) leftPupil.setAttribute("r", "7");
-    if (rightPupil) rightPupil.setAttribute("r", "7");
-  } else if (avg >= 15) {
-    petSvg.classList.add("mood-warning");
-    mouth.setAttribute("d", "M 85 138 L 115 138");
-    if (leftPupil) leftPupil.setAttribute("r", "5");
-    if (rightPupil) rightPupil.setAttribute("r", "5");
-  } else {
-    petSvg.classList.add("mood-critical");
-    mouth.setAttribute("d", "M 80 145 Q 100 132 120 145");
-    if (leftPupil) leftPupil.setAttribute("r", "4");
-    if (rightPupil) rightPupil.setAttribute("r", "4");
-  }
-}
-
-/**
- * Synchronizes DOM displays with the current state.
- */
-function updateUI() {
-  // Update stat values and progress bars
-  hungerValueEl.textContent = `${stats.hunger} / 100`;
-  happinessValueEl.textContent = `${stats.happiness} / 100`;
-  energyValueEl.textContent = `${stats.energy} / 100`;
-
-  hungerBarEl.style.width = `${stats.hunger}%`;
-  happinessBarEl.style.width = `${stats.happiness}%`;
-  energyBarEl.style.width = `${stats.energy}%`;
-
-  // Color-coded stat bars (Stage 2)
-  hungerBarEl.style.backgroundColor = getBarColor(stats.hunger);
-  happinessBarEl.style.backgroundColor = getBarColor(stats.happiness);
-  energyBarEl.style.backgroundColor = getBarColor(stats.energy);
-
-  // Update pet expression (Stage 2)
-  updatePetExpression();
-
-  // Update mood
-  moodTextEl.textContent = getMoodText();
-
-  // If no temporary action feedback is showing, show default status line
-  if (!feedbackTimerId) {
-    statusTextEl.textContent = getDefaultStatusLine();
-  }
-}
-
-/**
- * Displays feedback message for 2 seconds, then reverts to the status line.
- */
-function showFeedback(message) {
-  if (feedbackTimerId !== null) {
-    clearTimeout(feedbackTimerId);
-    feedbackTimerId = null;
-  }
-
-  statusTextEl.textContent = message;
-
-  feedbackTimerId = setTimeout(() => {
-    feedbackTimerId = null;
-    statusTextEl.textContent = getDefaultStatusLine();
-  }, 2000);
-}
-
-// === Cooldown Management ===
-
-/**
- * Starts cooldown countdown for an action.
- */
-function startCooldown(action, buttonEl) {
-  cooldownActive[action] = true;
-  buttonEl.disabled = true;
-
-  let remainingSeconds = COOLDOWN_SECONDS[action];
-  buttonEl.textContent = `${BASE_LABELS[action]} (${remainingSeconds}s)`;
-
-  cooldownTimerId[action] = setInterval(() => {
-    remainingSeconds -= 1;
-
-    if (remainingSeconds <= 0) {
-      clearInterval(cooldownTimerId[action]);
-      cooldownTimerId[action] = null;
-      cooldownActive[action] = false;
-      buttonEl.textContent = BASE_LABELS[action];
-
-      if (gameState === "running") {
-        buttonEl.disabled = false;
-      }
-    } else {
-      buttonEl.textContent = `${BASE_LABELS[action]} (${remainingSeconds}s)`;
-    }
-  }, 1000);
-}
-
-/**
- * Clears all active cooldown timers and resets button states.
- */
-function clearAllCooldowns() {
-  const actions = [
-    { key: "feed", btn: btnFeed },
-    { key: "play", btn: btnPlay },
-    { key: "sleep", btn: btnSleep }
+document.addEventListener('DOMContentLoaded', () => {
+  const TICK_INTERVAL = 3200;
+  const TIMER_INTERVAL = 1000;
+  const COOLDOWN_SECONDS = { feed: 2, play: 3, sleep: 4 };
+  const BASE_LABELS = { feed: '🍗 Feed', play: '🎾 Play', sleep: '💤 Sleep' };
+  const SAVE_KEY = 'pixel_sanctuary_save_v2';
+  const THEMES = [
+    { id: 'sky-night', label: '🌙 Night' },
+    { id: 'sky-sunset', label: '🌅 Sunset' },
+    { id: 'sky-day', label: '☀️ Day' }
   ];
 
-  actions.forEach(({ key, btn }) => {
-    if (cooldownTimerId[key] !== null) {
-      clearInterval(cooldownTimerId[key]);
-      cooldownTimerId[key] = null;
+  // Persistent Progress
+  let progress = loadProgress();
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return { coins: 20, xp: 0, level: 1, unlocked: ['none', 'bow'], equipped: 'none', bestTime: 0, bestStars: 0 };
+  }
+  function saveProgress() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
+  }
+
+  // Live Game State
+  let gameState = 'idle'; // idle | running | gameover
+  let stats = { hunger: 65, happiness: 65, energy: 70 };
+  let zeroTickCounts = { hunger: 0, happiness: 0, energy: 0 };
+  let elapsedSeconds = 0;
+  let tickTimerId = null;
+  let timerTimerId = null;
+  let cooldownTimerId = { feed: null, play: null, sleep: null };
+  let cooldownActive = { feed: false, play: false, sleep: false };
+  let feedbackTimerId = null;
+  let isSleeping = false;
+  let sleepTimerId = null;
+  let themeIdx = 0;
+  let soundMuted = false;
+  let audioCtx = null;
+
+  // Mini-game state
+  let mgActive = false;
+  let mgScore = 0;
+  let mgTime = 15;
+  let mgSpawnId = null;
+  let mgClockId = null;
+
+  // DOM References
+  const petStage = document.getElementById('pet-stage');
+  const petSvg = document.getElementById('pet-svg');
+  const particleContainer = document.getElementById('particle-container');
+  const moodTextEl = document.getElementById('mood-text');
+  const statusTextEl = document.getElementById('status-text');
+
+  const hungerBarEl = document.getElementById('hunger-bar');
+  const happinessBarEl = document.getElementById('happiness-bar');
+  const energyBarEl = document.getElementById('energy-bar');
+  const hungerValueEl = document.getElementById('hunger-value');
+  const happinessValueEl = document.getElementById('happiness-value');
+  const energyValueEl = document.getElementById('energy-value');
+
+  const coinsEl = document.getElementById('coins-value');
+  const levelEl = document.getElementById('level-value');
+  const xpBarEl = document.getElementById('xp-bar');
+  const xpTextEl = document.getElementById('xp-text');
+  const timerEl = document.getElementById('timer');
+  const bestTimeEl = document.getElementById('best-time');
+  const bestStarsEl = document.getElementById('best-stars');
+
+  const btnFeed = document.getElementById('btn-feed');
+  const btnPlay = document.getElementById('btn-play');
+  const btnSleep = document.getElementById('btn-sleep');
+  const btnMinigame = document.getElementById('btn-minigame');
+  const btnStart = document.getElementById('btn-start');
+  const btnRestart = document.getElementById('btn-restart');
+  const btnOverlayRestart = document.getElementById('btn-overlay-restart');
+  const btnSound = document.getElementById('btn-sound');
+  const btnTheme = document.getElementById('btn-theme');
+
+  const gameOverOverlay = document.getElementById('game-over-overlay');
+  const gameOverMessageEl = document.getElementById('game-over-message');
+
+  const starGameLayer = document.getElementById('star-game-layer');
+  const starSpawnZone = document.getElementById('star-spawn-zone');
+  const mgScoreEl = document.getElementById('mg-score');
+  const mgTimeEl = document.getElementById('mg-time');
+
+  const wardrobeBtns = document.querySelectorAll('.ward-btn');
+  const pupilLeft = document.getElementById('pupil-group-left');
+  const pupilRight = document.getElementById('pupil-group-right');
+
+  // -------------------------------------------------------------------------
+  // Audio (Web Audio API)
+  // -------------------------------------------------------------------------
+  function getAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
     }
-    cooldownActive[key] = false;
-    btn.textContent = BASE_LABELS[key];
-  });
-}
-
-// === Actions ===
-
-/**
- * Feed action (+20 Hunger, 3s cooldown).
- */
-function feed() {
-  if (gameState !== "running" || cooldownActive.feed) {
-    return;
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
   }
 
-  if (isSleeping) {
-    isSleeping = false;
-    if (sleepTimerId !== null) {
-      clearTimeout(sleepTimerId);
-      sleepTimerId = null;
+  function playTone(freq, endFreq, dur, type = 'sine', delay = 0, vol = 0.13) {
+    if (soundMuted) return;
+    try {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch {}
+  }
+
+  function playSound(kind) {
+    if (kind === 'feed')   { playTone(520, 780, 0.12); playTone(780, 1060, 0.14, 'sine', 0.11); }
+    if (kind === 'play')   { [523, 659, 784].forEach((f, i) => playTone(f, null, 0.12, 'triangle', i * 0.07)); }
+    if (kind === 'sleep')  { playTone(392, 294, 0.45, 'sine', 0, 0.11); }
+    if (kind === 'pet')    { playTone(660, 920, 0.12, 'sine', 0, 0.1); }
+    if (kind === 'star')   { playTone(880, 1320, 0.11, 'triangle', 0, 0.12); }
+    if (kind === 'levelup'){ [523, 659, 784, 1047].forEach((f, i) => playTone(f, null, 0.18, 'triangle', i * 0.08, 0.14)); }
+    if (kind === 'gameover'){ [392, 349, 294, 220].forEach((f, i) => playTone(f, null, 0.18, 'sawtooth', i * 0.14, 0.08)); }
+  }
+
+  // -------------------------------------------------------------------------
+  // Particles & Helpers
+  // -------------------------------------------------------------------------
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function fmtTime(s) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function spawnParticles(emoji, count = 6) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'particle';
+      el.textContent = emoji;
+      el.style.left = `${40 + Math.random() * 20}%`;
+      el.style.top = `${42 + Math.random() * 14}%`;
+      el.style.setProperty('--dx', `${(Math.random() - 0.5) * 120}px`);
+      el.style.setProperty('--dy', `${-45 - Math.random() * 65}px`);
+      particleContainer.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
     }
   }
 
-  stats.hunger = clamp(stats.hunger + 20, 0, 100);
+  function xpNeeded(level) { return level * 50; }
 
-  // Immediate reset rule
-  if (stats.hunger > 0) {
-    zeroTickCounts.hunger = 0;
-  }
-
-  startCooldown("feed", btnFeed);
-  updateUI();
-  showFeedback("🍖 Yum! Your pet eats happily.");
-  playSound("feed");
-}
-
-/**
- * Play action (+15 Happiness, -10 Energy, -5 Hunger, 4s cooldown).
- * Requires Energy >= 10.
- */
-function play() {
-  if (gameState !== "running" || cooldownActive.play) {
-    return;
-  }
-
-  // Precondition: Energy >= 10
-  if (stats.energy < 10) {
-    showFeedback("😴 Your pet is too tired to play!");
-    return;
-  }
-
-  if (isSleeping) {
-    isSleeping = false;
-    if (sleepTimerId !== null) {
-      clearTimeout(sleepTimerId);
-      sleepTimerId = null;
+  function awardProgress(xpGain, coinGain) {
+    progress.xp += xpGain;
+    progress.coins += coinGain;
+    let leveled = false;
+    while (progress.xp >= xpNeeded(progress.level)) {
+      progress.xp -= xpNeeded(progress.level);
+      progress.level += 1;
+      progress.coins += 10;
+      leveled = true;
     }
+    if (leveled) {
+      playSound('levelup');
+      spawnParticles('🎉', 10);
+      showFeedback(`🌟 LEVEL UP! Pixel reached Lv ${progress.level} (+10 bonus coins)!`);
+    }
+    saveProgress();
+    renderProgress();
   }
 
-  stats.happiness = clamp(stats.happiness + 15, 0, 100);
-  stats.energy = clamp(stats.energy - 10, 0, 100);
-  stats.hunger = clamp(stats.hunger - 5, 0, 100);
+  function renderProgress() {
+    coinsEl.textContent = progress.coins;
+    levelEl.textContent = progress.level;
+    const need = xpNeeded(progress.level);
+    xpBarEl.style.width = `${Math.min(100, (progress.xp / need) * 100)}%`;
+    xpTextEl.textContent = `${progress.xp} / ${need}`;
+    bestTimeEl.textContent = fmtTime(progress.bestTime || 0);
+    bestStarsEl.textContent = progress.bestStars || 0;
 
-  // Immediate reset rule
-  if (stats.happiness > 0) {
-    zeroTickCounts.happiness = 0;
-  }
-  if (stats.energy > 0) {
-    zeroTickCounts.energy = 0;
-  }
-  if (stats.hunger > 0) {
-    zeroTickCounts.hunger = 0;
-  }
+    // Accessories
+    document.querySelectorAll('.accessory').forEach(a => a.classList.add('hidden'));
+    if (progress.equipped && progress.equipped !== 'none') {
+      const target = document.getElementById(`acc-${progress.equipped}`);
+      if (target) target.classList.remove('hidden');
+    }
 
-  startCooldown("play", btnPlay);
-  updateUI();
-  showFeedback("🎾 Your pet plays and has fun!");
-  playSound("play");
-}
-
-/**
- * Sleep action (+25 Energy, -5 Hunger, 5s cooldown).
- */
-function sleep() {
-  if (gameState !== "running" || cooldownActive.sleep) {
-    return;
-  }
-
-  stats.energy = clamp(stats.energy + 25, 0, 100);
-  stats.hunger = clamp(stats.hunger - 5, 0, 100);
-
-  // Immediate reset rule
-  if (stats.energy > 0) {
-    zeroTickCounts.energy = 0;
-  }
-  if (stats.hunger > 0) {
-    zeroTickCounts.hunger = 0;
+    wardrobeBtns.forEach(btn => {
+      const acc = btn.dataset.acc;
+      const owned = progress.unlocked.includes(acc);
+      btn.classList.toggle('active', progress.equipped === acc);
+      const small = btn.querySelector('small');
+      if (small) {
+        if (owned) small.textContent = progress.equipped === acc ? 'Wearing' : 'Owned';
+        else small.textContent = `🪙 ${btn.dataset.cost}`;
+      }
+    });
   }
 
-  // Close eyes during the 2-second sleep nap
-  isSleeping = true;
-  if (sleepTimerId !== null) {
-    clearTimeout(sleepTimerId);
-    sleepTimerId = null;
+  function showFeedback(msg) {
+    if (feedbackTimerId) clearTimeout(feedbackTimerId);
+    statusTextEl.textContent = msg;
+    feedbackTimerId = setTimeout(() => {
+      feedbackTimerId = null;
+      statusTextEl.textContent = getHintLine();
+    }, 2200);
   }
-  sleepTimerId = setTimeout(() => {
-    isSleeping = false;
-    sleepTimerId = null;
-    updateUI();
-  }, 2000);
 
-  startCooldown("sleep", btnSleep);
-  updateUI();
-  showFeedback("💤 Zzz… Your pet takes a nap.");
-  playSound("sleep");
-}
+  function getMoodAvg() {
+    return Math.round((stats.hunger + stats.happiness + stats.energy) / 3);
+  }
 
-// === Game Loop & Losing Conditions ===
+  function getHintLine() {
+    const min = Math.min(stats.hunger, stats.happiness, stats.energy);
+    if (min >= 28) return '';
+    if (stats.hunger === min) return '🍽️ Pixel is getting hungry!';
+    if (stats.energy === min) return '💤 Pixel is sleepy — take a nap!';
+    return '🎾 Pixel wants to play or catch stars!';
+  }
 
-/**
- * Checks if any stat has stayed at 0 for 2 consecutive ticks.
- */
-function checkLoseCondition() {
-  return (
-    zeroTickCounts.hunger >= 2 ||
-    zeroTickCounts.happiness >= 2 ||
-    zeroTickCounts.energy >= 2
-  );
-}
+  function updateExpression() {
+    const mouth = document.getElementById('pet-mouth');
+    const lEye = document.getElementById('pet-left-eye');
+    const rEye = document.getElementById('pet-right-eye');
+    const sleepEyes = document.getElementById('pet-sleeping-eyes');
+    const lX = document.getElementById('pet-left-x');
+    const rX = document.getElementById('pet-right-x');
 
-/**
- * Main game loop tick: decays stats and checks losing condition.
- */
-function tick() {
-  // 1. Decay stats
-  stats.hunger = clamp(stats.hunger - 3, 0, 100);
-  stats.happiness = clamp(stats.happiness - 2, 0, 100);
-  stats.energy = clamp(stats.energy - 1, 0, 100);
+    petSvg.classList.remove('mood-thriving', 'mood-okay', 'mood-warning', 'mood-critical', 'mood-dead');
 
-  // Update zero-tick counters
-  const statKeys = ["hunger", "happiness", "energy"];
-  statKeys.forEach((key) => {
-    if (stats[key] === 0) {
-      zeroTickCounts[key] += 1;
+    if (gameState === 'gameover') {
+      petSvg.classList.add('mood-dead');
+      lEye.style.display = 'none'; rEye.style.display = 'none';
+      sleepEyes.style.display = 'none';
+      lX.style.display = 'block'; rX.style.display = 'block';
+      mouth.setAttribute('d', 'M 90 152 Q 110 140 130 152');
+      return;
+    }
+
+    if (isSleeping) {
+      petSvg.classList.add('mood-okay');
+      lEye.style.display = 'none'; rEye.style.display = 'none';
+      lX.style.display = 'none'; rX.style.display = 'none';
+      sleepEyes.style.display = 'block';
+      mouth.setAttribute('d', 'M 96 147 Q 110 155 124 147');
+      return;
+    }
+
+    lEye.style.display = ''; rEye.style.display = '';
+    sleepEyes.style.display = 'none';
+    lX.style.display = 'none'; rX.style.display = 'none';
+
+    const avg = getMoodAvg();
+    if (avg >= 70) {
+      petSvg.classList.add('mood-thriving');
+      mouth.setAttribute('d', 'M 88 144 Q 110 166 132 144');
+      moodTextEl.textContent = '✨ Pixel is thriving & joyful!';
+    } else if (avg >= 40) {
+      petSvg.classList.add('mood-okay');
+      mouth.setAttribute('d', 'M 94 146 Q 110 158 126 146');
+      moodTextEl.textContent = '🙂 Pixel is doing great! Tap to pet.';
+    } else if (avg >= 15) {
+      petSvg.classList.add('mood-warning');
+      mouth.setAttribute('d', 'M 94 150 L 126 150');
+      moodTextEl.textContent = '😟 Pixel needs some care!';
     } else {
-      zeroTickCounts[key] = 0;
+      petSvg.classList.add('mood-critical');
+      mouth.setAttribute('d', 'M 92 156 Q 110 142 128 156');
+      moodTextEl.textContent = '😢 Pixel is in critical condition!';
     }
+  }
+
+  function updateUI() {
+    hungerValueEl.textContent = `${stats.hunger} / 100`;
+    happinessValueEl.textContent = `${stats.happiness} / 100`;
+    energyValueEl.textContent = `${stats.energy} / 100`;
+    hungerBarEl.style.width = `${stats.hunger}%`;
+    happinessBarEl.style.width = `${stats.happiness}%`;
+    energyBarEl.style.width = `${stats.energy}%`;
+    timerEl.textContent = fmtTime(elapsedSeconds);
+    updateExpression();
+    if (!feedbackTimerId) statusTextEl.textContent = getHintLine();
+  }
+
+  function squishPet() {
+    petSvg.classList.remove('pet-squish');
+    void petSvg.offsetWidth;
+    petSvg.classList.add('pet-squish');
+  }
+
+  // -------------------------------------------------------------------------
+  // Cooldowns & Care Actions
+  // -------------------------------------------------------------------------
+  function startCooldown(action, btn) {
+    cooldownActive[action] = true;
+    btn.disabled = true;
+    let rem = COOLDOWN_SECONDS[action];
+    btn.textContent = `${BASE_LABELS[action]} (${rem}s)`;
+    cooldownTimerId[action] = setInterval(() => {
+      rem -= 1;
+      if (rem <= 0) {
+        clearInterval(cooldownTimerId[action]);
+        cooldownTimerId[action] = null;
+        cooldownActive[action] = false;
+        btn.textContent = BASE_LABELS[action];
+        if (gameState === 'running' && !mgActive) btn.disabled = false;
+      } else {
+        btn.textContent = `${BASE_LABELS[action]} (${rem}s)`;
+      }
+    }, 1000);
+  }
+
+  function clearCooldowns() {
+    [['feed', btnFeed], ['play', btnPlay], ['sleep', btnSleep]].forEach(([k, btn]) => {
+      if (cooldownTimerId[k]) clearInterval(cooldownTimerId[k]);
+      cooldownTimerId[k] = null;
+      cooldownActive[k] = false;
+      btn.textContent = BASE_LABELS[k];
+    });
+  }
+
+  function wakeIfSleeping() {
+    if (isSleeping) {
+      isSleeping = false;
+      if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
+    }
+  }
+
+  function feed() {
+    if (gameState !== 'running' || cooldownActive.feed || mgActive) return;
+    wakeIfSleeping();
+    stats.hunger = clamp(stats.hunger + 22, 0, 100);
+    zeroTickCounts.hunger = 0;
+    const foodEl = document.getElementById('pet-food-item');
+    if (foodEl) {
+      foodEl.style.display = 'block';
+      setTimeout(() => { foodEl.style.display = 'none'; }, 750);
+    }
+    squishPet();
+    spawnParticles('🍓', 5);
+    playSound('feed');
+    startCooldown('feed', btnFeed);
+    awardProgress(8, 3);
+    showFeedback('🍰 Yummy! +22 Hunger · +8 XP · +3 Coins');
+    updateUI();
+  }
+
+  function play() {
+    if (gameState !== 'running' || cooldownActive.play || mgActive) return;
+    if (stats.energy < 10) {
+      showFeedback('😴 Too tired to play! Let Pixel sleep first.');
+      return;
+    }
+    wakeIfSleeping();
+    stats.happiness = clamp(stats.happiness + 18, 0, 100);
+    stats.energy = clamp(stats.energy - 9, 0, 100);
+    stats.hunger = clamp(stats.hunger - 4, 0, 100);
+    zeroTickCounts.happiness = 0;
+    squishPet();
+    spawnParticles('✨', 7);
+    playSound('play');
+    startCooldown('play', btnPlay);
+    awardProgress(10, 4);
+    showFeedback('🎾 Fun time! +18 Joy · +10 XP · +4 Coins');
+    updateUI();
+  }
+
+  function sleep() {
+    if (gameState !== 'running' || cooldownActive.sleep || mgActive) return;
+    stats.energy = clamp(stats.energy + 28, 0, 100);
+    stats.hunger = clamp(stats.hunger - 4, 0, 100);
+    zeroTickCounts.energy = 0;
+    isSleeping = true;
+    if (sleepTimerId) clearTimeout(sleepTimerId);
+    sleepTimerId = setTimeout(() => {
+      isSleeping = false;
+      sleepTimerId = null;
+      updateUI();
+    }, 2100);
+    spawnParticles('💤', 5);
+    playSound('sleep');
+    startCooldown('sleep', btnSleep);
+    awardProgress(6, 2);
+    showFeedback('💤 Cozy nap! +28 Energy · +6 XP');
+    updateUI();
+  }
+
+  function petPixel() {
+    if (gameState === 'gameover' || mgActive) return;
+    squishPet();
+    spawnParticles('💖', 4);
+    playSound('pet');
+    if (gameState === 'running') {
+      stats.happiness = clamp(stats.happiness + 3, 0, 100);
+      awardProgress(2, 1);
+      showFeedback('💖 Pixel loves pats! +3 Joy · +1 Coin');
+      updateUI();
+    } else {
+      showFeedback('💖 Press Start Game to begin your adventure!');
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Star Catch Mini-Game
+  // -------------------------------------------------------------------------
+  function startStarGame() {
+    if (gameState !== 'running' || mgActive) return;
+    mgActive = true;
+    mgScore = 0;
+    mgTime = 15;
+    mgScoreEl.textContent = '0';
+    mgTimeEl.textContent = '15';
+    starSpawnZone.innerHTML = '';
+    starGameLayer.classList.remove('hidden');
+    btnFeed.disabled = true; btnPlay.disabled = true; btnSleep.disabled = true; btnMinigame.disabled = true;
+
+    const spawnStar = () => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'catch-star-btn';
+      btn.textContent = '⭐';
+      btn.style.left = `${8 + Math.random() * 78}%`;
+      btn.style.top = `${8 + Math.random() * 72}%`;
+      btn.addEventListener('click', () => {
+        if (!mgActive) return;
+        mgScore += 1;
+        mgScoreEl.textContent = mgScore;
+        playSound('star');
+        btn.remove();
+      });
+      starSpawnZone.appendChild(btn);
+      setTimeout(() => btn.remove(), 1700);
+    };
+
+    spawnStar();
+    mgSpawnId = setInterval(spawnStar, 620);
+    mgClockId = setInterval(() => {
+      mgTime -= 1;
+      mgTimeEl.textContent = mgTime;
+      if (mgTime <= 0) endStarGame();
+    }, 1000);
+  }
+
+  function endStarGame() {
+    mgActive = false;
+    clearInterval(mgSpawnId);
+    clearInterval(mgClockId);
+    starGameLayer.classList.add('hidden');
+    starSpawnZone.innerHTML = '';
+
+    const joyBonus = Math.min(35, mgScore * 3);
+    const coinBonus = mgScore * 2;
+    const xpBonus = mgScore * 4;
+    stats.happiness = clamp(stats.happiness + joyBonus, 0, 100);
+    if (mgScore > progress.bestStars) progress.bestStars = mgScore;
+    awardProgress(xpBonus, coinBonus);
+    spawnParticles('🌟', 9);
+    playSound('levelup');
+    showFeedback(`⭐ Caught ${mgScore} stars! +${coinBonus} Coins · +${xpBonus} XP`);
+
+    if (gameState === 'running') {
+      if (!cooldownActive.feed) btnFeed.disabled = false;
+      if (!cooldownActive.play) btnPlay.disabled = false;
+      if (!cooldownActive.sleep) btnSleep.disabled = false;
+      btnMinigame.disabled = false;
+    }
+    updateUI();
+  }
+
+  // -------------------------------------------------------------------------
+  // Main Loop & Lifecycle
+  // -------------------------------------------------------------------------
+  function tick() {
+    if (mgActive) return;
+    stats.hunger = clamp(stats.hunger - 3, 0, 100);
+    stats.happiness = clamp(stats.happiness - 2, 0, 100);
+    stats.energy = clamp(stats.energy - 1, 0, 100);
+
+    ['hunger', 'happiness', 'energy'].forEach(k => {
+      zeroTickCounts[k] = stats[k] === 0 ? zeroTickCounts[k] + 1 : 0;
+    });
+
+    if (zeroTickCounts.hunger >= 2 || zeroTickCounts.happiness >= 2 || zeroTickCounts.energy >= 2) {
+      endGame();
+      return;
+    }
+    updateUI();
+  }
+
+  function startGame() {
+    getAudio();
+    gameState = 'running';
+    btnStart.classList.add('hidden');
+    btnRestart.classList.remove('hidden');
+    gameOverOverlay.classList.add('hidden');
+    btnFeed.disabled = false; btnPlay.disabled = false; btnSleep.disabled = false; btnMinigame.disabled = false;
+    if (tickTimerId) clearInterval(tickTimerId);
+    if (timerTimerId) clearInterval(timerTimerId);
+    tickTimerId = setInterval(tick, TICK_INTERVAL);
+    timerTimerId = setInterval(() => {
+      elapsedSeconds += 1;
+      timerEl.textContent = fmtTime(elapsedSeconds);
+    }, TIMER_INTERVAL);
+    updateUI();
+  }
+
+  function endGame() {
+    gameState = 'gameover';
+    clearInterval(tickTimerId);
+    clearInterval(timerTimerId);
+    clearCooldowns();
+    btnFeed.disabled = true; btnPlay.disabled = true; btnSleep.disabled = true; btnMinigame.disabled = true;
+    if (elapsedSeconds > progress.bestTime) {
+      progress.bestTime = elapsedSeconds;
+      saveProgress();
+      renderProgress();
+    }
+    gameOverMessageEl.textContent = `You cared for Pixel for ${fmtTime(elapsedSeconds)} (Best: ${fmtTime(progress.bestTime)}). Ready for another run?`;
+    gameOverOverlay.classList.remove('hidden');
+    playSound('gameover');
+    updateUI();
+  }
+
+  function restartGame() {
+    stats = { hunger: 65, happiness: 65, energy: 70 };
+    zeroTickCounts = { hunger: 0, happiness: 0, energy: 0 };
+    elapsedSeconds = 0;
+    clearCooldowns();
+    wakeIfSleeping();
+    startGame();
+  }
+
+  // -------------------------------------------------------------------------
+  // Events
+  // -------------------------------------------------------------------------
+  btnFeed.addEventListener('click', feed);
+  btnPlay.addEventListener('click', play);
+  btnSleep.addEventListener('click', sleep);
+  btnMinigame.addEventListener('click', startStarGame);
+  btnStart.addEventListener('click', startGame);
+  btnRestart.addEventListener('click', restartGame);
+  btnOverlayRestart.addEventListener('click', restartGame);
+
+  petSvg.addEventListener('click', petPixel);
+  petSvg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); petPixel(); } });
+
+  // Cursor Eye Tracking
+  petStage.addEventListener('mousemove', (e) => {
+    if (!pupilLeft || !pupilRight || isSleeping || gameState === 'gameover') return;
+    const rect = petSvg.getBoundingClientRect();
+    const dx = clamp((e.clientX - (rect.left + rect.width / 2)) / 36, -4, 4);
+    const dy = clamp((e.clientY - (rect.top + rect.height / 2)) / 36, -3, 3);
+    pupilLeft.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+    pupilRight.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
   });
 
-  // 2. Check losing condition
-  if (checkLoseCondition()) {
-    endGame();
-    return;
-  }
+  // Theme & Sound Toggles
+  btnTheme.addEventListener('click', () => {
+    petStage.classList.remove(THEMES[themeIdx].id);
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    petStage.classList.add(THEMES[themeIdx].id);
+    btnTheme.textContent = THEMES[themeIdx].label;
+  });
 
-  // 3. Update the UI
+  btnSound.addEventListener('click', () => {
+    soundMuted = !soundMuted;
+    btnSound.textContent = soundMuted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+  });
+
+  // Wardrobe Purchases & Equip
+  wardrobeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const acc = btn.dataset.acc;
+      const cost = Number(btn.dataset.cost || 0);
+      if (progress.unlocked.includes(acc)) {
+        progress.equipped = acc;
+        playSound('pet');
+        spawnParticles('✨', 4);
+      } else if (progress.coins >= cost) {
+        progress.coins -= cost;
+        progress.unlocked.push(acc);
+        progress.equipped = acc;
+        playSound('levelup');
+        spawnParticles('🎉', 8);
+        showFeedback(`🛍️ Unlocked & equipped ${acc}!`);
+      } else {
+        showFeedback(`🪙 Need ${cost} coins! Play Star Game to earn more.`);
+      }
+      saveProgress();
+      renderProgress();
+    });
+  });
+
+  // Keyboard Shortcuts
+  document.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'f') feed();
+    else if (k === 'p') play();
+    else if (k === 's') sleep();
+    else if (k === 'm') btnSound.click();
+  });
+
+  // Initial Paint
+  renderProgress();
   updateUI();
-}
-
-/**
- * Handles second-by-second survival timer.
- */
-function timerTick() {
-  if (elapsedSeconds < 5999) { // 99:59 max
-    elapsedSeconds += 1;
-    timerEl.textContent = formatTime(elapsedSeconds);
-  }
-}
-
-// === State Transitions ===
-
-/**
- * Starts the game from IDLE state.
- */
-function startGame() {
-  if (gameState !== "idle") {
-    return;
-  }
-
-  // Unlock Web Audio context on user gesture
-  getAudioContext();
-
-  gameState = "running";
-
-  btnStart.classList.add("hidden");
-  btnRestart.classList.remove("hidden");
-
-  btnFeed.disabled = false;
-  btnPlay.disabled = false;
-  btnSleep.disabled = false;
-
-  updateUI();
-
-  // Clear any existing intervals if somehow set, ensuring exactly one of each
-  if (tickTimerId !== null) {
-    clearInterval(tickTimerId);
-    tickTimerId = null;
-  }
-  if (timerTimerId !== null) {
-    clearInterval(timerTimerId);
-    timerTimerId = null;
-  }
-
-  // Start game loops
-  tickTimerId = setInterval(tick, TICK_INTERVAL);
-  timerTimerId = setInterval(timerTick, TIMER_INTERVAL);
-}
-
-/**
- * Ends the game on losing condition.
- */
-function endGame() {
-  gameState = "gameover";
-  isSleeping = false;
-  if (sleepTimerId !== null) {
-    clearTimeout(sleepTimerId);
-    sleepTimerId = null;
-  }
-
-  if (tickTimerId !== null) {
-    clearInterval(tickTimerId);
-    tickTimerId = null;
-  }
-
-  if (timerTimerId !== null) {
-    clearInterval(timerTimerId);
-    timerTimerId = null;
-  }
-
-  // Clean up all active cooldown intervals, reset flags, and restore button labels
-  clearAllCooldowns();
-
-  // Keep all action buttons disabled in gameover state
-  btnFeed.disabled = true;
-  btnPlay.disabled = true;
-  btnSleep.disabled = true;
-
-  // Show Game Over overlay
-  const finalTime = formatTime(elapsedSeconds);
-  gameOverMessageEl.textContent = `Your pet has run away! You survived for ${finalTime}.`;
-  gameOverOverlay.classList.remove("hidden");
-  playSound("gameover");
-
-  updateUI();
-}
-
-/**
- * Restarts the game according to §5.4 (steps 1–14).
- */
-function restartGame() {
-  isSleeping = false;
-  if (sleepTimerId !== null) {
-    clearTimeout(sleepTimerId);
-    sleepTimerId = null;
-  }
-
-  // 1. Stop the game loop tick timer
-  if (tickTimerId !== null) {
-    clearInterval(tickTimerId);
-    tickTimerId = null;
-  }
-
-  // 2. Stop the survival timer
-  if (timerTimerId !== null) {
-    clearInterval(timerTimerId);
-    timerTimerId = null;
-  }
-
-  // 3. Clear all active cooldown intervals and flags
-  clearAllCooldowns();
-
-  // 4. Reset stats
-  stats.hunger = 50;
-  stats.happiness = 50;
-  stats.energy = 50;
-
-  // 5. Reset zero-tick counters
-  zeroTickCounts.hunger = 0;
-  zeroTickCounts.happiness = 0;
-  zeroTickCounts.energy = 0;
-
-  // 6. Reset the survival timer
-  elapsedSeconds = 0;
-  timerEl.textContent = "00:00";
-
-  // 7. Reset all button labels (handled in clearAllCooldowns)
-  btnFeed.textContent = BASE_LABELS.feed;
-  btnPlay.textContent = BASE_LABELS.play;
-  btnSleep.textContent = BASE_LABELS.sleep;
-
-  // 8. Enable all action buttons
-  btnFeed.disabled = false;
-  btnPlay.disabled = false;
-  btnSleep.disabled = false;
-
-  // 9. Clear the game-over overlay
-  gameOverOverlay.classList.add("hidden");
-  gameOverMessageEl.textContent = "";
-
-  // 10. Clear active action-feedback timeout
-  if (feedbackTimerId !== null) {
-    clearTimeout(feedbackTimerId);
-    feedbackTimerId = null;
-  }
-  statusTextEl.textContent = "";
-
-  // 11. Set the pet's reaction text to default
-  updateUI();
-
-  // 12. Set gameState to "running"
-  gameState = "running";
-  btnStart.classList.add("hidden");
-  btnRestart.classList.remove("hidden");
-  updatePetExpression();
-
-  // 13. Start exactly one new game loop
-  tickTimerId = setInterval(tick, TICK_INTERVAL);
-
-  // 14. Start exactly one new survival timer
-  timerTimerId = setInterval(timerTick, TIMER_INTERVAL);
-}
-
-// === Event Listeners ===
-btnFeed.addEventListener("click", feed);
-btnPlay.addEventListener("click", play);
-btnSleep.addEventListener("click", sleep);
-btnStart.addEventListener("click", startGame);
-btnRestart.addEventListener("click", restartGame);
-if (btnSound) {
-  btnSound.addEventListener("click", toggleSound);
-}
-
-// Initial UI synchronization on page load (IDLE state)
-updateUI();
+});
